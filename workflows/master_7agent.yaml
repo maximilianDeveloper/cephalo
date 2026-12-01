@@ -221,6 +221,7 @@ phases:
       - all_chapters_source_verified: "✅"
       - methods_data_consistent: true   # empirical theses only
       - open_content_warnings: 0
+      - final_check_open_findings: 0   # the source-verifier's final check of the whole work, run once every chapter passed (orchestrator.md, "Final check"; docs/phase_separation.md, criterion 7)
       - styleguide_open_questions: 0
     indicators:
       - last_3_commits_format_only   # shown with its state; does not hold the transition up (docs/phase_separation.md, criterion 4)
@@ -228,7 +229,8 @@ phases:
       The user may waive the criteria docs/phase_separation.md names under
       "Waiving a criterion" (chapters complete, for chapters the work will not
       contain; styleguide questions), not the source
-      verification, open content warnings or the methods/data consistency;
+      verification, open content warnings, the final check or the methods/data
+      consistency;
       record which and why in workspace/state.md.
     documentation: docs/phase_separation.md
     
@@ -322,10 +324,11 @@ phases:
       checklist: checklists/consistency.md
       action: Full-document consistency check
       note: |
-        orchestrator.md, "Final check". The source-verifier checks Part A
-        over all chapters and B.2-B.3 in one call; its answer is saved
-        unchanged as workspace/output/verification/consistency_final.md
-        and read back. The orchestrator takes B.1 and B.4 from the last
+        orchestrator.md, "Final check". The source-verifier's part (Part A
+        over all chapters and B.2-B.3 in one call) ran before the A -> B
+        transition; its report, workspace/output/verification/
+        consistency_final.md, stands with the rounds after it, and no new
+        call follows here. The orchestrator takes B.1 and B.4 from the last
         format report and the scripts and names B.7 to the user; it judges
         no content itself.
     

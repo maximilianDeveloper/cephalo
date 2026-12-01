@@ -2,7 +2,7 @@
 
 **Purpose:** Verifies consistency within and between chapters.
 **Executed by:** source-verifier (cross-chapter checks; in the final check Part A and B.2-B.3), orchestrator (the rest of the final check, from the format reports, the scripts and `git status`; without an orchestrator, Claude in the main chat).
-**When:** After every second chapter and after the last one, inside that chapter's verification round (B.3 with the conclusion's round, B.2 with the introduction's), plus a final check before submission; A.2 also in every round whose verbatim report lists runs shared with other chapters (`.claude/agents/source-verifier.md`, "Cross-chapter consistency").
+**When:** After every second chapter and after the last one, inside that chapter's verification round (B.3 with the conclusion's round, B.2 with the introduction's), plus a final check of the whole work (in a thesis before the A → B transition, in a seminar paper in its closing step F.1); A.2 also in every round whose verbatim report lists runs shared with other chapters (`.claude/agents/source-verifier.md`, "Cross-chapter consistency").
 
 ---
 
@@ -51,7 +51,7 @@ To be performed by source-verifier after every second chapter and after the last
 
 ## Part B: Full-document final check (before submission)
 
-To be performed on the exported document, after the last written chapter (introduction, written last) and the formatting phase: in the flat workflows the closing step F.1, in the long-form workflows the submission step. In every final check the source-verifier checks Part A and B.2-B.3 on the chapter files and the reference list, and its answer is saved as `consistency_final.md` beside the verification reports; B.1 and B.4 come from the format rounds, B.7 from the user. A seminar paper (`seminar_2agent`) has no formatting phase: there this check comes before the export, in its closing step F.1.
+In two steps. The source-verifier's part comes first: Part A over all chapters and B.2-B.3, on the chapter files and the reference list, in one call whose answer is saved as `consistency_final.md` beside the verification reports. In a thesis it runs before the A → B transition, once every chapter has passed (introduction, written last): a finding then costs a revision, not a rollback out of the formatting phase. A seminar paper (`seminar_2agent`) has no formatting phase: there it comes before the export, in its closing step F.1. The rest is performed on the exported document, after the formatting phase: in the flat workflows the closing step F.1, in the long-form workflows the submission step. There B.2 and B.3 stand as the source-verifier's check and the rounds after it rated them; B.1 and B.4 come from the format rounds, B.7 from the user.
 
 ### B.1 Indexes
 

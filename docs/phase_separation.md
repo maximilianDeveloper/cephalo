@@ -25,6 +25,7 @@ cephalo splits the project lifecycle into two distinct phases:
 - **Active agents:** writer-agent (capable model), source-verifier (capable model), research-agent, orchestrator
 - **Script:** `scripts/verbatim_check.py`, run by the orchestrator before each chapter verification: a content check, which counts the verbatim word runs the source-verifier rates in step 8
 - **Goal:** content-stable chapters
+- **Last step:** the source-verifier's final check of the whole work, across all chapters (criterion 7 below)
 - **Start condition:** no open `❓ [content]` items in `styleguide.md` (voice, evaluative wording, citation wording, length); `❓ [format]` items may stay open until the A → B transition
 - **Iterations:** typically 30-50 per project
 - **Format-verifier role:** flag only critical format errors that would mask content issues; defer the rest
@@ -42,9 +43,9 @@ cephalo splits the project lifecycle into two distinct phases:
 
 ### Cost reduction
 
-Format work uses fast (cheap) models exclusively, provided Phase B really runs on a fast model (see the next paragraph). A fast model costs a fraction of a capable one; how much this saves on a whole thesis has not been measured. In four long-form trial runs, with one short chapter and one or two format rounds each, the chat with the format rounds cost about 2 USD on Sonnet at list prices, 5 to 8 percent of the run. The submission chat cost between 1 and 5 USD: its final check is the source-verifier's, on the capable model, and where it found something, a revision and a new round followed. Together the two chats were 10 to 21 percent of the run.
+Format work uses fast (cheap) models exclusively, provided Phase B really runs on a fast model (see the next paragraph). A fast model costs a fraction of a capable one; how much this saves on a whole thesis has not been measured. In four long-form trial runs, with one short chapter and one or two format rounds each, the chat with the format rounds cost about 2 USD on Sonnet at list prices, 5 to 8 percent of the run. The submission chat cost between 1 and 5 USD: in those runs the source-verifier's final check still ran there, on the capable model, and where it found something, a revision and a new round followed. Together the two chats were 10 to 21 percent of the run. That check now runs before the transition (criterion 7 below), so its cost and that of a revision it prompts fall into Phase A.
 
-The saving depends on how you run Phase B: `format-verifier` and the orchestrators are defined with `model: inherit`, so they use whatever model the main chat runs. Start Phase B chats on a fast model (for example with `/model`), or pin `format-verifier` to a fast model in its frontmatter; otherwise Phase B runs on your default model. Fast models in this sense are Sonnet and Haiku (`/model sonnet`, `/model haiku`); Phase A needs a capable model such as Opus.
+The saving depends on how you run Phase B: `format-verifier` and the orchestrators are defined with `model: inherit`, so they use whatever model the main chat runs. Start Phase B chats on a fast model (for example with `/model`), or pin `format-verifier` to a fast model in its frontmatter; otherwise Phase B runs on your default model. Fast models in this sense are Sonnet and Haiku (`/model sonnet`, `/model haiku`); Phase A needs a capable model such as Opus. The transition itself, with the final check and a revision it may prompt, belongs to the last chat of Phase A: switch to the fast model after it.
 
 ### Quality stability
 
@@ -66,6 +67,7 @@ The orchestrator transitions the project from A to B when:
 4. **Content has settled** — an indicator, shown with its state like the others, that does not hold the transition up: what the last three commits changed in the chapter files; state, handover and report files aside. Where they touched only styleguide-governed items (citations, typography, spacing), content has stabilized. In a work written straight through they are the chapters themselves, since the format work waits for Phase B: criteria 2 and 3 then carry the transition, and the orchestrator says so and asks only whether more content work is planned. This is not the loop count of the orchestrators, which counts the revisions after findings, each followed by a new verification
 5. **All `❓` items in `styleguide.md` resolved** — no open formatting questions
 6. **Methods and data consistent** (empirical works only) — the data-agent's last three-way check (raw data, table or figure, text) and the methods-agent's last check of the empirical chapter against the design and the methods chapter leave no open deviation
+7. **The final check of the whole work leaves nothing open** — once every chapter has passed, the source-verifier reads all chapters and the reference list in one call (`checklists/consistency.md`, Part A over all chapters, B.2 and B.3), and the orchestrator saves its report as `consistency_final.md`. A finding costs a revision and its verification round here; found after the formatting phase, it would be a rollback, with a new export and a new format round. The check runs once: a chapter whose wording changes later gets a round of its changed sentences
 
 When all criteria are met, the orchestrator:
 - Sets `00_Status.md` (long-form) or `workspace/state.md` (flat) -> phase: B
@@ -75,7 +77,7 @@ When all criteria are met, the orchestrator:
 
 ### Waiving a criterion
 
-The user may waive criterion 1 (all chapters complete) for chapters the work will not contain, for example the introduction of a practice work, but not for chapters still to be written; and criterion 5 (styleguide questions) for a reason of their own. Criterion 4 needs no waiver, since it does not hold the transition up. The orchestrator asks for that reason and proposes none: the waiver is the user's decision, and a reason ready to accept turns it into the orchestrator's. It then records in the decision log (`00_Decisions.md`; flat: `workspace/state.md`) which criteria are waived and why, and transitions. Open `❓ [format]` items in `styleguide.md` are answered at the start of Phase B, before any format work. Criteria 2 (source verification) and 3 (open content items) cannot be waived, nor, in empirical works, criterion 6 (methods and data consistent): while any chapter has an open ⚠️, ❌ or ❓, the project stays in Phase A.
+The user may waive criterion 1 (all chapters complete) for chapters the work will not contain, for example the introduction of a practice work, but not for chapters still to be written; and criterion 5 (styleguide questions) for a reason of their own. Criterion 4 needs no waiver, since it does not hold the transition up. The orchestrator asks for that reason and proposes none: the waiver is the user's decision, and a reason ready to accept turns it into the orchestrator's. It then records in the decision log (`00_Decisions.md`; flat: `workspace/state.md`) which criteria are waived and why, and transitions. Open `❓ [format]` items in `styleguide.md` are answered at the start of Phase B, before any format work. Criteria 2 (source verification) and 3 (open content items) cannot be waived, nor criterion 7 (the final check), nor, in empirical works, criterion 6 (methods and data consistent): while any chapter has an open ⚠️, ❌ or ❓, the project stays in Phase A.
 
 ---
 

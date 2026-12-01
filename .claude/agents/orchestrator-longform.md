@@ -372,11 +372,19 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
 ### Transition to Phase B
 - Check the triggers of the workflow file (`phase_transition_a_to_b`) and the criteria in `docs/phase_separation.md` ("Transition criteria"), and show the user each with its state
 - A criterion the user waives: as described there ("Waiving a criterion"), recorded in `00_Decisions.md`
+- Once every chapter has passed, the source-verifier's final check of the whole work runs here, before the phase changes: a finding then costs a revision, not a rollback. You judge no content yourself:
+  - Without citekeys, write the reference list `08_Formal_Review/bibliography.md` first ("`08_Formal_Review` (Phase B)"): the check covers it
+  - Part A of `checklists/consistency.md` over all chapters and B.2 and B.3 go to the source-verifier in one call, with a verbatim report of each chapter, made as for a chapter round and saved as `08_Formal_Review/verification/<name>_final_verbatim.txt`
+  - Its task prompt also names the chapters' round reports (each phase folder's `verification/`): before it rates a finding, the verifier looks up what the rounds said on the point, keeps what a round passed in so many words and names the round that missed what it finds (`source-verifier.md`, "Cross-chapter consistency")
+  - Save its answer unchanged as `08_Formal_Review/verification/consistency_final.md` and read it back
+  - A finding that changes a chapter's text goes the way of a chapter round's: the writer for that passage, then a verification round of the sentences it changed whose task prompt also gives this report ("Feedback-loop escalation" counts the revision)
+  - The phase stays A while the check or a round after it leaves a ⚠️, ❌ or ❓ open; the user cannot waive this
+  - The check runs once: a chapter whose wording changes later gets the round of its changed sentences, which sets them against the other chapters, and no second check of the whole work
 - Then set `00_Status.md` to phase B and write the handover for `08_Formal_Review/`
 
 ### `08_Formal_Review` (Phase B)
 - Writer-agent deactivated
-- At the start of Phase B, before the first export: the title page and, without citekeys or for back matter numbered unlike the main text (`pagination.back_matter`), the reference list file (below). Then a format round, in this order:
+- At the start of Phase B, before the first export: the title page and, with citekeys and back matter numbered unlike the main text (`pagination.back_matter`), the reference list file (below); without citekeys it is there from the transition. Then a format round, in this order:
   - (1) Build the reference document (round 1) or build it again after a layout finding
   - (2) Export to a new `08_Formal_Review/submissions/v_r<n>_<date>.docx` and run `scripts/docx_pagination.py` on it with the values of `pagination.front_matter`, `pagination.main_text` and `pagination.back_matter` (`docs/scripts.md`), and, if `styleguide.md` sets `document.hyphenation` to automatic, `scripts/docx_postprocess.sh` (each round: a new export carries neither the sections nor the flag; this belongs to the export, not to the format check)
     - The pagination script changes nothing only where the front matter is Arabic, like the main text, the main text continues the count and the back matter is numbered like the main text
@@ -401,15 +409,14 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
   - A layout rule that stands only in the decision log is set and never checked: the format-verifier checks what `styleguide.md` says, so the rule goes there before the next export, under its key or, without one, as a rule of its own
   - A layout value no option of the script sets is the user's to set, in Word in a style of the reference document: name the style and the value, write no program for it, and build the document again only from that file (`--base`), so that the change stays
 - The title page is `08_Formal_Review/title_page.md`, the first file of every export, with the table of contents field after it, which every export has: no styleguide key decides whether there is one (`docs/reference_management.md`, "The title page")
-- Without citekeys, you write the reference list `08_Formal_Review/bibliography.md` at the start of Phase B, listed after the chapter files in every export, before an appendix (`docs/reference_management.md`, "The reference list")
+- Without citekeys, you write the reference list `08_Formal_Review/bibliography.md` at the transition, before the final check ("Transition to Phase B"), listed after the chapter files in every export, before an appendix (`docs/reference_management.md`, "The reference list")
 - Where `pagination.back_matter` numbers the back matter unlike the main text, `08_Formal_Review/bibliography.md` starts with the bookmark `_cephalo_back_matter_start` on a page break, and with citekeys you write it too, with that bookmark, the heading and the empty `#refs` div (same section)
 - Milestone exports to `08_Formal_Review/submissions/v_<tag>_<date>.docx`, as the workflow names them, with a new tag for each format round (`v_r1_<date>.docx`, `v_r2_<date>.docx`): a new export then does not overwrite the file a report checked. Name that file in the format-verifier's task prompt; its report gives it under "Checked file"
   - Made with Pandoc (`docs/reference_management.md`, "Citation processor pipeline"). Without Pandoc, ask the user to install it (`checklists/precheck.md`, section 6) instead of writing an export script of your own: a DOCX without Word's heading and quote styles misleads the format check and `scripts/verbatim_check.py`
 - Before submission: the full-document final check, `checklists/consistency.md` Part B. You judge no content yourself:
-  - Part A over all chapters and B.2 and B.3 go to the source-verifier in one call, with a verbatim report of each chapter, made as for a chapter round and saved as `08_Formal_Review/verification/<name>_final_verbatim.txt`
-  - Its task prompt also names the chapters' round reports (each phase folder's `verification/`): before it rates a finding, the verifier looks up what the rounds said on the point, keeps what a round passed in so many words and names the round that missed what it finds (`source-verifier.md`, "Cross-chapter consistency")
-  - Save its answer unchanged as `08_Formal_Review/verification/consistency_final.md` and read it back
-  - A finding that changes a chapter's text is a rollback, as the workflow's `rollback_b_to_a` says: the status, the writer for that passage, its verification, an entry in `00_Decisions.md`; then a new export and a format round on it
+  - Part A, B.2 and B.3 stand as the source-verifier's final check rated them at the transition (`08_Formal_Review/verification/consistency_final.md`), with the rounds after it: no new call for them
+  - A work that went through the transition without that check (the report is missing, as after a transition made with an earlier cephalo version) runs it now, as "Transition to Phase B" describes it
+  - A content issue that surfaces in Phase B is a rollback, as the workflow's `rollback_b_to_a` says: the status, the writer for that passage, its verification, an entry in `00_Decisions.md`; then a new export and a format round on it
   - B.1 and B.4 you take from the last format report and the scripts; B.6 is completed last, by the commit and the tag below; B.7 is the user's: name its points as steps left to them
 - The final export `v_final_<date>.docx` is a new export of the files the last format round checked: that round's report stands for it while chapter files, title page, reference list and reference document have not changed since. After a change, a format round on a new `v_r<n>` export comes first
 - The tag comes last (the workflow's `submission`): after the user's Word steps, saved in the final file, the retrospective in `00_Feedback_log.md`, and the closure ritual's steps 1–4 with `Submitted: <date>` in `00_Status.md`, the date the user names for it

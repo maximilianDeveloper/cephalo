@@ -207,6 +207,7 @@ After each written chapter, and after each revision, before the verification:
 - All chapters passed source-verification with ✅
 - No outstanding ⚠️, ❌ or ❓ content issues (in the Chapter status table and the open items under Open issues; the Pre-check result and recorded round counts are history), and no open cross-chapter point rated `–`: once the chapter it waits for is written, the source-verifier checks it
   - A `❓` the research-agent set in an extract is no content issue by itself: it counts through the sentence that rests on that entry, and an entry no chapter uses holds nothing up. Do not list such flags as open items
+- The source-verifier's final check of the whole work has run and, with the rounds after it, leaves no ⚠️, ❌ or ❓ ("Final check"); the user cannot waive this one
 - The number of sources lies within the workflow's `sources_min`–`sources_max` (if not, tell the user; it does not block)
 - Content has settled: an indicator that does not hold the transition up. Say what the last 3 commits changed in the chapter files; where they still wrote the chapters, as in a work written straight through, say so and ask only whether more content work is planned
 - No open `❓` items left in `styleguide.md`
@@ -218,7 +219,7 @@ After each written chapter, and after each revision, before the verification:
 2. Deactivate writer-agent (except for genuine content corrections)
 3. Write, before the first export:
    - the title page `workspace/output/title_page.md`, with the table of contents field after it (every export has one) (`docs/reference_management.md`, "The title page")
-   - without citekeys, the reference list `workspace/output/bibliography.md` ("The reference list" there)
+   - the reference list `workspace/output/bibliography.md` only where it is not there yet: without citekeys you wrote it for the final check ("Final check"; "The reference list" there)
    - where `pagination.back_matter` numbers the back matter unlike the main text: `bibliography.md` starts with the bookmark `_cephalo_back_matter_start` on a page break, and with citekeys you write it too, with that bookmark, the heading and the empty `#refs` div ("The reference list" there)
 4. format-verifier takes lead and checks the exported DOCX; you do not check formats yourself, in the DOCX either (after changing the reference document you may read it back to see that your change was written). You apply its format-only findings, or leave them to the user:
    - in the chapter files, without rewording; a non-breaking space as `\ ` (`writer-agent.md`, "Formatting rules")
@@ -323,13 +324,22 @@ At the end of every chat, regardless of what was done:
 
 ### Final check
 
-After Phase B, in the workflow's closing step F.1 (the scripts read the DOCX that Phase B exports; the introduction is written last, in Phase A):
-- `checklists/consistency.md`, Part B. You judge no content yourself:
-  - Part A over all chapters and B.2 and B.3 go to the source-verifier in one call, with a verbatim report of each chapter, made as for a chapter round and saved as `<name>_final_verbatim.txt` beside the others
-  - Its task prompt also names the folder of the chapters' round reports: before it rates a finding, the verifier looks up what the rounds said on the point, keeps what a round passed in so many words and names the round that missed what it finds (`source-verifier.md`, "Cross-chapter consistency")
-  - Save its answer unchanged as `workspace/output/verification/consistency_final.md` and read it back ("Steps 1..N: Chapter assignment")
-  - A finding that changes a chapter's text is a rollback, as the workflow's `rollback_b_to_a` says: the phase in `workspace/state.md`, the writer for that passage, its verification, an entry in the decision log; then a new export and a format round on it ("Feedback loop control" counts the revision)
-  - B.1 and B.4 you take from the last format report and the scripts; B.7 is the user's: name its points as steps left to them
+`checklists/consistency.md`, Part B, in two steps. You judge no content yourself.
+
+Before the A → B transition, once every chapter has passed (the introduction is written last), the source-verifier's final check of the whole work: a finding then costs a revision, not a rollback.
+- Without citekeys, write the reference list `workspace/output/bibliography.md` first (`docs/reference_management.md`, "The reference list"): the check covers it
+- Part A over all chapters and B.2 and B.3 go to the source-verifier in one call, with a verbatim report of each chapter, made as for a chapter round and saved as `<name>_final_verbatim.txt` beside the others
+- Its task prompt also names the folder of the chapters' round reports: before it rates a finding, the verifier looks up what the rounds said on the point, keeps what a round passed in so many words and names the round that missed what it finds (`source-verifier.md`, "Cross-chapter consistency")
+- Save its answer unchanged as `workspace/output/verification/consistency_final.md` and read it back ("Steps 1..N: Chapter assignment")
+- A finding that changes a chapter's text goes the way of a chapter round's: the writer for that passage, then a verification round of the sentences it changed whose task prompt also gives this report ("Feedback loop control" counts the revision)
+- The phase stays A while the check or a round after it leaves a ⚠️, ❌ or ❓ open
+- The check runs once: a chapter whose wording changes later gets the round of its changed sentences, which sets them against the other chapters, and no second check of the whole work
+
+After Phase B, in the workflow's closing step F.1 (the scripts read the DOCX that Phase B exports):
+- Part A, B.2 and B.3 stand as that check rated them (`consistency_final.md`), with the rounds after it: no new call for them
+- A work that went through the transition without that check (the report is missing, as after a transition made with an earlier cephalo version) runs it now
+- A content issue that surfaces in Phase B is a rollback, as the workflow's `rollback_b_to_a` says: the phase in `workspace/state.md`, the writer for that passage, its verification, an entry in the decision log; then a new export and a format round on it ("Feedback loop control" counts the revision)
+- B.1 and B.4 you take from the last format report and the scripts; B.7 is the user's: name its points as steps left to them
 - The last format round's report is the final one while the export has not changed since; a new round follows only a new export, after a fix this step prompted
 - On a new export made in this step, run the two scripts that belong to an export; `scripts/bibliography_check.py` and `scripts/abbreviations_extract.py` run in the format round that follows it, by the format-verifier, with no run of your own:
   - `scripts/docx_postprocess.sh`, if `document.hyphenation` in `styleguide.md` is automatic (the DOCX of the last format round carries the flag already)

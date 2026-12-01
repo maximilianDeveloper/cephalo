@@ -154,6 +154,7 @@ phases:
       - all_chapters_content_complete: true
       - all_chapters_source_verified: "✅"
       - open_content_warnings: 0
+      - final_check_open_findings: 0
       - styleguide_open_questions: 0
     indicators:
       - last_3_commits_format_only   # shown with its state; does not hold the transition up
@@ -169,6 +170,12 @@ phases:
           handover.md (if present); must be 0. A ❓ the research-agent set
           in an extract is no item of its own (docs/phase_separation.md,
           criterion 3)
+        - final_check_open_findings: the source-verifier's final check of the
+          whole work has run once every chapter passed (orchestrator.md,
+          "Final check"); count the ⚠️, ❌ and ❓ that
+          workspace/output/verification/consistency_final.md and the rounds
+          after it leave open; must be 0, and the user cannot waive it
+          (docs/phase_separation.md, criterion 7)
         - styleguide_open_questions: count open ❓ items in styleguide.md; must be 0
         - last_3_commits_format_only (indicator): inspect the last 3 commits
           (git log) and say what they changed in the chapter files; it does
@@ -271,10 +278,11 @@ phases:
       checklist: checklists/consistency.md
       action: Full-document consistency check
       note: |
-        orchestrator.md, "Final check". The source-verifier checks Part A
-        over all chapters and B.2-B.3 in one call; its answer is saved
-        unchanged as workspace/output/verification/consistency_final.md
-        and read back. The orchestrator takes B.1 and B.4 from the last
+        orchestrator.md, "Final check". The source-verifier's part (Part A
+        over all chapters and B.2-B.3 in one call) ran before the A -> B
+        transition; its report, workspace/output/verification/
+        consistency_final.md, stands with the rounds after it, and no new
+        call follows here. The orchestrator takes B.1 and B.4 from the last
         format report and the scripts and names B.7 to the user; it judges
         no content itself.
     

@@ -283,13 +283,15 @@ phases:
       - All content chapters (incl. introduction) complete
       - Every chapter passed source verification with ✅
       - No outstanding content ⚠️, ❌ or ❓ items
+      - The source-verifier's final check of the whole work has run and leaves no ⚠️, ❌ or ❓ (orchestrator-longform.md, "Transition to Phase B"; saved as 08_Formal_Review/verification/consistency_final.md)
       - Content has settled (an indicator that does not hold the transition up; it says what the last 3 commits changed in the chapter files; docs/phase_separation.md, criterion 4)
       - All ❓ items in styleguide.md clarified
     waiver: |
       The user may waive the criteria docs/phase_separation.md names under
       "Waiving a criterion" (chapters complete, for chapters the work will not
       contain; styleguide questions), not the source
-      verification or open content items; record which and why in 00_Decisions.md.
+      verification, open content items or the final check; record which and why
+      in 00_Decisions.md.
     
     actions:
       - 00_Status.md  ->  overall phase: B
@@ -327,7 +329,7 @@ phases:
     
     steps:
       - Title page as 08_Formal_Review/title_page.md, the first file of every export (docs/reference_management.md, "The title page")
-      - Without citekeys, the reference list as 08_Formal_Review/bibliography.md, after the chapter files in every export, before an appendix (docs/reference_management.md, "The reference list"); where pagination.back_matter numbers the back matter unlike the main text, the file starts with the bookmark that starts it, and with citekeys it holds that bookmark, the heading and the empty refs div (same section)
+      - Without citekeys, the reference list as 08_Formal_Review/bibliography.md (written at the transition, for the final check), after the chapter files in every export, before an appendix (docs/reference_management.md, "The reference list"); where pagination.back_matter numbers the back matter unlike the main text, the file starts with the bookmark that starts it, and with citekeys it holds that bookmark, the heading and the empty refs div (same section)
       - Milestone export as DOCX into submissions/v_<tag>_<date>.docx with Pandoc, a new tag for each format round (v_r1_<date>.docx, v_r2_<date>.docx) (docs/reference_management.md; the steps below read this file); then scripts/docx_pagination.py on it with the values of styleguide.md pagination.front_matter, pagination.main_text and pagination.back_matter, and scripts/docx_postprocess.sh, only if document.hyphenation = automatic (orchestrator, every round, since a new export carries neither the sections nor the flag)
       - Full styleguide check of that DOCX (format-verifier; report in format_reports/round_<n>.md)
       - scripts/bibliography_check.py (minus-test)
@@ -340,7 +342,7 @@ phases:
   submission:
     manual: true
     task: |
-      - Full-document final check: checklists/consistency.md, Part B. The source-verifier checks Part A over all chapters and B.2-B.3 in one call, and its answer is saved unchanged as 08_Formal_Review/verification/consistency_final.md; orchestrator-longform takes B.1 and B.4 from the last format report and the scripts and judges no content itself (orchestrator-longform.md, "`08_Formal_Review` (Phase B)"; B.6 is completed by the commit and tag below)
+      - Full-document final check: checklists/consistency.md, Part B. The source-verifier's part (Part A over all chapters and B.2-B.3) ran at the A -> B transition and stands with the rounds after it (08_Formal_Review/verification/consistency_final.md), with no new call here; orchestrator-longform takes B.1 and B.4 from the last format report and the scripts and judges no content itself (orchestrator-longform.md, "`08_Formal_Review` (Phase B)"; B.6 is completed by the commit and tag below)
       - Final DOCX export to 08_Formal_Review/submissions/v_final_<date>.docx: a new export of the files the last format round checked, whose report stands for it while they have not changed since; after a change, a format round on a new v_r<n> export first
       - Run scripts/docx_pagination.py on this v_final file with the values of styleguide.md pagination.front_matter, pagination.main_text and pagination.back_matter, and scripts/docx_postprocess.sh (only if document.hyphenation = automatic): a new export carries neither the sections nor the flag
       - Front matter numbered unlike the main text: only if styleguide.md pagination.front_matter is Roman, counted but not shown or none, or pagination.main_text starts at 1, the DOCX has it as a section of its own, set by scripts/docx_pagination.py after the export (docs/reference_management.md, "The title page"; without Python, the user sets it in Word as described there)
