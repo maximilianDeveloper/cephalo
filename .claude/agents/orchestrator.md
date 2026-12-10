@@ -147,6 +147,7 @@ A statement about the project's state in a task prompt ("the decision log record
 4. Count its words and compare them with its budget ("Page budget monitoring" below), run `scripts/verbatim_check.py` on the chapter (see above), then give source-verifier the chapter text and the script's report for sentence-by-sentence verification
    - For every second chapter written, counted in the order of writing, and for the last one written (the introduction), this round is the cross-chapter check as well (the workflow's `consistency_check`): its task prompt names `checklists/consistency.md`, Part A, and the files of the chapters written so far (`source-verifier.md`, "Cross-chapter consistency")
    - The round of the conclusion names B.3 as well, that of the introduction B.2: the final check then finds them settled, not for the first time
+   - Such a round's task prompt names also where the round reports of the chapters written before lie, as the final check's does: the verifier looks up what a round passed before it rates a point of such a chapter anew (`source-verifier.md`, "Cross-chapter consistency")
    - A later round of that chapter names the checklist no more: the verifier rates the points the report left open and checks the changed sentences against the other chapters (`source-verifier.md`, "Rounds after a revision")
    - A point an earlier report rated `–` for this chapter is settled in its round: name that report and the point in the task prompt
    - The result stands in the chapter's report: no call and no file of its own, and not after the chapter has passed
@@ -228,6 +229,7 @@ After each written chapter, and after each revision, before the verification:
 2. Deactivate writer-agent (except for genuine content corrections)
 3. Write, before the first export:
    - the title page `workspace/output/title_page.md`, with the table of contents field after it (every export has one) (`docs/reference_management.md`, "The title page")
+   - a list of abbreviations, where `styleguide.md` asks for one, only after a format round has named the abbreviations the text uses: you decide neither what counts as an abbreviation nor what one stands for. Put them to the user, who says which belong in the list and gives or confirms each long form; write the list only then, into the title page file (`docs/reference_management.md`, "The title page")
    - the reference list `workspace/output/bibliography.md` only where it is not there yet: without citekeys you wrote it for the final check ("Final check"; "The reference list" there)
    - where `pagination.back_matter` numbers the back matter unlike the main text: `bibliography.md` starts with the bookmark `_cephalo_back_matter_start` on a page break, and with citekeys you write it too, with that bookmark, the heading and the empty `#refs` div ("The reference list" there)
 4. format-verifier takes lead and checks the exported DOCX; you do not check formats yourself, in the DOCX either (after changing the reference document you may read it back to see that your change was written). You apply its format-only findings, or leave them to the user:

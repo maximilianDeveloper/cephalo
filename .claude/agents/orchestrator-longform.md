@@ -259,6 +259,8 @@ A decision that sets aside a rule of `styleguide.md` for this work (a page count
 
 If recurring patterns were observed: append to `00_Feedback_log.md`. A countermeasure stays within the agent definitions: it adds no styleguide key or value and no step a definition rules out.
 
+The retrospective before submission (`checklists/consistency.md`, Part C) is the user's: ask what worked and what did not, and record the answer in the user's words, as an entry headed as the retrospective. A pattern you add yourself is one that recurred, with a countermeasure as above; a length or a finding the user decided to keep is none.
+
 ### Step 5: Git commit suggestion
 
 Give the user a commit suggestion. In a multi-project sub-project, prefix the phase with the sub-project: `proposal/<phase>: ...` in `01_Proposal/`, `main/<phase>: ...` in `02_Main_Work/` (see `docs/multiproject_structure.md`), and suggest `git add -A` instead of `git add .`: run in a sub-project, `git add .` leaves changes in `../00_Shared_Materials/` (such as `styleguide.md`) out of the commit.
@@ -304,6 +306,7 @@ The workflow's `consistency_check` is part of a chapter's verification round, no
 
 - The task prompt of every second chapter's round, counted in the order of writing, and of the round of the last chapter written (the introduction) names `checklists/consistency.md`, Part A, and the files of the chapters written so far
 - The round of the conclusion names B.3 as well, that of the introduction B.2: the final check then finds them settled, not for the first time
+- Such a round's task prompt names also where the round reports of the chapters written before lie, as the final check's does: the verifier looks up what a round passed before it rates a point of such a chapter anew (`source-verifier.md`, "Cross-chapter consistency")
 - A later round of that chapter names the checklist no more, and its task prompt gives the files of the chapters written so far: the verifier rates the points the report left open and checks the changed sentences against the other chapters (`source-verifier.md`, "Rounds after a revision")
 - A point an earlier report rated `–` for a chapter is settled in that chapter's round: name that report and the point in its task prompt
 
@@ -426,6 +429,7 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
   - A size or weight `styleguide.md` gives the title page's lines (`title_page.text_format`) comes from there too, not from formatting in `title_page.md`: `--title-size` and `--title-bold` for the title, `--title-other-size` and `--title-other-bold` for the other lines
   - A layout rule that stands only in the decision log is set and never checked: the format-verifier checks what `styleguide.md` says, so the rule goes there before the next export, under its key or, without one, as a rule of its own
   - A layout value no option of the script sets is the user's to set, in Word in a style of the reference document: name the style and the value, write no program for it, and build the document again only from that file (`--base`), so that the change stays
+- A list of abbreviations, where `styleguide.md` asks for one: you decide neither what counts as an abbreviation nor what one stands for. Put the abbreviations the format report names as used to the user, who says which belong in the list and gives or confirms each long form; write the list only then, into the title page file (`docs/reference_management.md`, "The title page")
 - The title page is `08_Formal_Review/title_page.md`, the first file of every export, with the table of contents field after it, which every export has: no styleguide key decides whether there is one (`docs/reference_management.md`, "The title page")
 - Without citekeys, you write the reference list `08_Formal_Review/bibliography.md` at the transition, before the final check ("Transition to Phase B"), listed after the chapter files in every export, before an appendix (`docs/reference_management.md`, "The reference list")
 - Where `pagination.back_matter` numbers the back matter unlike the main text, `08_Formal_Review/bibliography.md` starts with the bookmark `_cephalo_back_matter_start` on a page break, and with citekeys you write it too, with that bookmark, the heading and the empty `#refs` div (same section)

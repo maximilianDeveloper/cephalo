@@ -114,7 +114,7 @@ In two steps. The source-verifier's part comes first: Part A over all chapters a
 
 ## Part C: After submission
 
-- [ ] Project retrospective: what worked? what didn't? Record it in the project's feedback log (`00_Feedback_log.md`; flat: `workspace/feedback.md`), in a long-form work before the final commit and the tag, which then hold it; to keep general patterns for the next project, add them to `docs/error_catalog.md` in your cephalo template folder (a framework update replaces the project's copy of `docs/`)
+- [ ] Project retrospective: what worked? what didn't? The orchestrator asks the user and records the answer in the user's words in the project's feedback log (`00_Feedback_log.md`; flat: `workspace/feedback.md`), in a long-form work before the final commit and the tag, which then hold it; to keep general patterns for the next project, add them to `docs/error_catalog.md` in your cephalo template folder (a framework update replaces the project's copy of `docs/`)
 - [ ] Git tag for final state set, as the last step: after the Word steps on the final file, the retrospective and the status line `Submitted`
 - [ ] Backup of submission (local + cloud)
 - [ ] In multi-project structure: `02_Main_Work/` frozen by its submission tag (`v_final_<date>` or `work_submitted_<date>`, which `03_Defense/` checks): no chat writes there afterwards
