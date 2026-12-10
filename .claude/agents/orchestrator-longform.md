@@ -124,7 +124,9 @@ After every agent call returns, record its result in `00_Status.md` (one line is
   - Before that call, estimate the words of the sentences left to cut from: where they hold fewer than the shortening must take out, or little more, the call cannot reach the length. Give the user the figures and ask which gives way, the length or the protection; a sentence the user frees is new text for the next round
   - Where no chapter is left to write (the last chapter, the proposal's one), compare the work's words with the total yourself after the revision and tell the user if it is over
 - After a shortening, of a first draft too, name in your message what the writer says it took out, item by item, with the new count, not only that the chapter is shorter: a claim that went may be one another chapter announces or builds on
-- While a chapter is still to be written: when the words of the chapters written so far plus the budgets of those still to be written exceed the total in words, warn, propose an adjustment and wait for the answer before the next writer task; once the user has answered for these figures, warn again only when they grow
+- While a chapter is still to be written: add the words of the chapters written so far and the budgets of those still to be written, and compare the sum with the total in words
+  - Over it by up to a twentieth: name both figures in your message and go on, without a question, a decision entry or a note in the styleguide
+  - Over it by more: warn, propose an adjustment and wait for the answer before the next writer task; once the user has answered for these figures, warn again only when they grow by more than a twentieth of the total the user then set
 
 **The format-verifier writes its report itself:**
 
@@ -240,14 +242,16 @@ Before you finish:
 
 ### Step 3: Extend decisions log (if needed)
 
-If an architectural/methodological decision was made during the chat: append it at the end of `00_Decisions.md`, below the last entry. An entry stays as written, also one from this chat: a correction or a change of mind is a new entry that names the one it changes.
+If an architectural/methodological decision was made during the chat: append it at the end of `00_Decisions.md`, below the last entry. An entry stays as written, also one from this chat: a correction or a change of mind is a new entry that names the one it changes. An entry holds one decision, and its title names that one alone: a note line in the styleguide quotes the title.
 
 The template's examples (marked `[EXAMPLE]`) are no entries: when you add an entry, delete their section, as its warning says.
 
 A decision that sets aside a rule of `styleguide.md` for this work (a page count, a structure rule) is also noted at that rule in `styleguide.md`, on a line below its value, which stays as the guidelines give it: `set aside for this work: <decision title> [user, YYYY-MM-DD]` (multi-project: `set aside for <sub-project>: …`, since the styleguide is shared).
 
-- The note is that line only. A later decision that changes it gets a note line of its own in the same form; a decision that ends it, so that the rule applies again, removes the rule's note lines (multi-project: for that sub-project), and the decision's entry keeps the record
-- Write the note (or remove the note lines) and the decision's entry when the user decides, before the next agent call: the format-verifier checks only the styleguide, goes by its notes as they stand and lists such a rule as not applicable (`format-verifier.md`). Here, check that the decision's entry is there and that the rule's note lines match the last decision (none once a decision ended the set-aside)
+- The note is that line only, one per rule (multi-project: one per sub-project). A later decision that changes it replaces the line with its own, in the same form: the line names the decision that holds now, and the decision log keeps the earlier ones. A decision that ends it, so that the rule applies again, removes the line
+- A set-aside is the user's decision on the rule itself for this work (another page count, a structure the supervisor allows), in so many words. It closes no finding: what a rule asks for and the work still lacks (a placeholder on the title page) stays a finding, named as open, and a proposal to set a rule aside, an agent's too, goes to the user as a question
+- Write the note (or remove the line) and the decision's entry when the user decides, before the next agent call: the format-verifier checks only the styleguide, goes by its notes as they stand and lists such a rule as not applicable (`format-verifier.md`). Here, check that the decision's entry is there and that the rule's note line matches the last decision (none once a decision ended the set-aside)
+  - A decision made before `styleguide.md` exists (at setup, with the user's first message) goes to the style-resolver with its task, in the user's words: it writes the note with the extraction (`style-resolver.md`, "Recording answers to open questions", item 7)
 
 ### Step 4: Extend feedback log (if needed)
 
@@ -408,6 +412,7 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
   - (3) The format-verifier checks it and writes `08_Formal_Review/format_reports/round_<n>.md`, with a task prompt as "Task prompts" says and, from round 2 on, the previous round's report and what changed since (`format-verifier.md`, "Rounds after a fix")
   - (4) Count the report's `Status:` lines into `00_Status.md` and read the report whole with the Read tool, before any fix or question to the user
   - (5) The format-only fixes and the styleguide answers to its ❓, then the next round, which checks them
+    - The rounds end with a report whose findings are all fixed and checked or left open by the user: a finding the user leaves (a placeholder to be filled in before submission) becomes an open item, is no reason to set its rule aside and starts no round by itself. A round follows a changed export
   - Before that next round:
     - Show the user the report's **Notes** as "The format-verifier writes its report itself" under "Chat start ritual" says, and ask whether the guidelines or the supervisor rule on any of them
     - End your turn with that question, together with any question on its ❓, and start the next round after the answer ("When to stop and ask the user")
@@ -433,6 +438,7 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
   - A work that went through the transition without that check or that audit (its report is missing, as after a transition made with an earlier cephalo version) runs it now, as "Transition to Phase B" describes it
   - A content issue that surfaces in Phase B is a rollback, as the workflow's `rollback_b_to_a` says: the status, the writer for that passage, its verification, an entry in `00_Decisions.md`; then a new export and a format round on it
   - B.1 and B.4 you take from the last format report and the scripts; B.6 is completed last, by the commit and the tag below; B.7 is the user's: name its points as steps left to them
+    - Where `document.page_count` is set aside, the format report does not check the length: name to the user the figure the decision gives and the pages of text the export has
 - The final export `v_final_<date>.docx` is a new export of the files the last format round checked: that round's report stands for it while chapter files, title page, reference list and reference document have not changed since. After a change, a format round on a new `v_r<n>` export comes first
 - The tag comes last (the workflow's `submission`): after the user's Word steps, saved in the final file, the retrospective in `00_Feedback_log.md`, and the closure ritual's steps 1–4 with `Submitted: <date>` in `00_Status.md`, the date the user names for it
   - If the user asks for commit and tag before these, say once that a later change needs a new commit and the tag moved to it, and do as the user decides
