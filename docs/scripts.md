@@ -5,7 +5,7 @@ cephalo ships ten utility scripts in `scripts/`, and the cephalo guard, a Claude
 | Script | Purpose | When to run |
 |--------|---------|-------------|
 | `extract_styleguide.sh` | Convert institutional guideline PDFs to plain text for the style-resolver | Once per project during setup |
-| `verbatim_check.py` | Count the verbatim word runs a chapter shares with its sources, rated by the plagiarism thresholds, and with `--chapters` those it shares with the other chapters; with `--words`, the chapter's word count for the page budget | Phase A, before each chapter verification (bachelor and master workflows: step A.4) |
+| `verbatim_check.py` | Count the verbatim word runs a chapter shares with its sources, rated by the plagiarism thresholds, and with `--chapters` those it shares with the other chapters; with `--words`, the chapter's word count for the page budget; with `--wording`, a fingerprint of its wording | Phase A, before each chapter verification (bachelor and master workflows: step A.4) |
 | `state_check.py` | List the state file's Current state, Chapter status and open items in full, with the chapters' word counts, and report its lines over 500 characters | Flat projects, at the end of every chat |
 | `abbreviations_extract.py` | Derive the list of abbreviations from a finished DOCX | Phase B, final stages |
 | `bibliography_check.py` | Minus-test by author surname: every cited author is in the bibliography, every entry's lead author is cited | Phase B, final stages |
@@ -122,6 +122,9 @@ python3 scripts/verbatim_check.py workspace/output/document.docx workspace/sourc
 
 # The chapter's word count alone, for the page budget (no sources needed):
 python3 scripts/verbatim_check.py --words workspace/output/chapters/ch_2_basics.md
+
+# The fingerprint of each chapter's wording, to compare with the "Wording:" line of a saved report:
+python3 scripts/verbatim_check.py --wording 03_Theory_chapters/chapter_2_basics.md 06_Discussion_Conclusion/chapter_5_conclusion.md
 ```
 
 What it does:
@@ -135,6 +138,8 @@ What it does:
 Exit code 0 = no run of 8 or more words from the sources, 1 = at least one run of 8 or more words from the sources (⚠️ or ❌), 2 = bad arguments, a chapter that cannot be read or holds no text (one error line), a source or another chapter (`--chapters`) that cannot be read (corrupt, or encrypted with a password; the report is printed all the same, with the file under "Could not be read"), or no source text at all to compare against. Exit code 1 is a finished report, not a failure. Direct quotes not found, 🟡 runs and runs shared with other chapters do not change the exit code; another chapter's path that does not exist is listed under "Not checked".
 
 The report's header also gives the chapter's word count, `Words: N`, for the page budget, and `--words <chapter>` prints only that line, without sources (exit code 0, or 2 for a chapter it cannot read). It counts the words as written in the text the check reads, each stretch between whitespace or dashes that holds a letter or digit (so a hyphenated compound is one word): headings, block quotes and quotations count, and in Markdown footnotes, but not the YAML front matter, HTML comments, raw blocks for the export (`` ```{=openxml} ``, such as the bookmark above the reference list; text in a Word raw block's `<w:t>` elements, which the export writes into the document, is still compared with the sources, a paragraph at a time, as a quote in Pandoc's block-quote style (`BlockText`; a quote style a `--base` template adds, such as `Zitat`, counts as plain text) and as an entry of the bibliography if it stands in it), footnote marks or the bibliography. If the line says "no bibliography recognized", a reference list in the file is counted: one under a heading the script does not know, or with an entry without a year (step 1). Pandoc citekeys (`[@key, S. 5]`, the whole bracket) are not counted either, since Pandoc writes the citation only at the export: a chapter with citekeys counts a few words fewer per citation than its export, while author-year citations written into the text count. A Word chapter counts its body paragraphs only (see "Word chapters" below).
+
+Below it, the header has the line `Wording:`, a fingerprint of the chapter's text (twelve characters): its words in order, with letter case and punctuation ignored, citations left out and quotations included. It stays the same while only a notation or a citation's form changes (a non-breaking space before a page number, "ebd." for a repeated citation) and changes with any word of the text, a heading's or a quotation's too. `--wording <chapter> [<chapter> …]` prints that line for each file with its path, without sources (exit code 0, or 2 for a chapter it cannot read). The orchestrator compares it before submission with the line in the report the chapter's last verification was given: the same value shows that the wording is still the one the source-verifier's final check read (`orchestrator-longform.md`, "`08_Formal_Review` (Phase B)"; `orchestrator.md`, "Final check"). A different value says only that something changed, not what: `git diff` or the format reports show it.
 
 The word index is built from the chapter; the source words are held in memory once. A check against a million source words takes about 50 MB when they are spread over several files, up to about 110 MB in a single text file, and a few seconds, plus the time `pypdf` needs to read the PDFs.
 

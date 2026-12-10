@@ -1644,6 +1644,19 @@ jobs:
           starts = sorted(int(a or b) for a, b in bands)
           assert starts == [1, v.POLISH, v.RISK, v.SERIOUS], (starts, v.POLISH, v.RISK, v.SERIOUS)
           EOF
+          # --wording: the fingerprint holds through a change of notation and of a citation's form, not of a word
+          printf '%s\n' '## 2 Basics' '' 'Trees cool a city (Smith 2020, S. 45). They also slow the wind (vgl. Smith 2020, S. 47).' > "$V/w_a.md"
+          printf '%s\n' '## 2 Basics' '' 'Trees cool a city (Smith 2020, S.\ 45). They also slow the wind (vgl. ebd., S.\ 47).' > "$V/w_b.md"
+          printf '%s\n' '## 2 Basics' '' 'Trees cool a town (Smith 2020, S. 45). They also slow the wind (vgl. Smith 2020, S. 47).' > "$V/w_c.md"
+          expect 0 python scripts/verbatim_check.py --wording "$V/w_a.md" "$V/w_b.md" "$V/w_c.md"
+          test "$(wc -l < "$V/out.txt")" -eq 3
+          WA=$(sed -n 1p "$V/out.txt" | cut -d' ' -f2); WB=$(sed -n 2p "$V/out.txt" | cut -d' ' -f2); WC=$(sed -n 3p "$V/out.txt" | cut -d' ' -f2)
+          test "${#WA}" -eq 12; test "$WA" = "$WB"; test "$WA" != "$WC"
+          # the report's header carries the same value
+          expect 0 python scripts/verbatim_check.py "$V/w_a.md" "$V/compound_src.txt"
+          grep -qF "  Wording: $WA (" "$V/out.txt"
+          expect 2 python scripts/verbatim_check.py --wording
+          expect 2 python scripts/verbatim_check.py --wording "$V/missing.md"
           # bad arguments
           expect 2 python scripts/verbatim_check.py "$V/chapter.md"
           expect 2 python scripts/verbatim_check.py "$V/missing.md" "$V/src"

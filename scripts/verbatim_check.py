@@ -63,6 +63,15 @@ do. A Word chapter counts its body paragraphs, without tables, footnotes,
 text boxes, content controls and the bibliography. --words prints only
 that line and needs no sources.
 
+Below it stands the line "Wording:", a short fingerprint of the chapter's
+text: its words in order, letter case and punctuation ignored, citations
+left out, quotations included. It stays the same while only a citation's
+form or a notation changes (a non-breaking space, "ebd." for a repeated
+citation) and changes with any word of the text. --wording prints that
+line for each chapter given, with its path, and needs no sources: compared
+with the line of a saved report, it shows whether the chapter's wording is
+still the one that report was made for.
+
 With --chapters and the paths after it, the chapter is also compared with
 the other chapters, for the self-plagiarism check between chapters (A.2 of
 checklists/consistency.md): chapter files, or the .md and .docx files
@@ -84,6 +93,7 @@ checked".
 Usage:
     python scripts/verbatim_check.py <chapter> <source> [<source> ...] [--chapters <chapter or folder> ...]
     python scripts/verbatim_check.py --words <chapter>
+    python scripts/verbatim_check.py --wording <chapter> [<chapter> ...]
     python scripts/verbatim_check.py workspace/output/chapters/ch_2_basics.md workspace/sources/
     python scripts/verbatim_check.py workspace/output/chapters/ch_3_conclusion.md workspace/sources/ --chapters workspace/output/chapters/
     python scripts/verbatim_check.py --help
@@ -95,11 +105,13 @@ one run of 8 or more words from the sources (⚠️ or ❌), 2 = bad arguments, 
 chapter that cannot be read or holds no text, a source or another chapter
 that cannot be read (the report is printed all the same, with the file
 under "Could not be read"), or no source text to compare against. With
---words: 0, or 2 for bad arguments or a chapter that cannot be read.
+--words and --wording: 0, or 2 for bad arguments or a chapter that cannot
+be read.
 """
 
 import bisect
 import contextlib
+import hashlib
 import html
 import io
 import os
@@ -124,7 +136,8 @@ for stream in (sys.stdout, sys.stderr):
 POLISH, RISK, SERIOUS = 5, 8, 15
 
 USAGE = ("Usage: python scripts/verbatim_check.py <chapter> <source> [<source> ...] [--chapters <chapter or folder> ...]\n"
-         "       python scripts/verbatim_check.py --words <chapter>")
+         "       python scripts/verbatim_check.py --words <chapter>\n"
+         "       python scripts/verbatim_check.py --wording <chapter> [<chapter> ...]")
 CHAPTER_SUFFIXES = {".md", ".markdown", ".txt", ".docx"}
 # The chapter files of a folder given to --chapters, as state_check.py reads one
 FOLDER_SUFFIXES = {".md", ".markdown", ".docx"}
@@ -655,6 +668,20 @@ def word_count(chapter: Chapter) -> str:
     return f"Words: {n} (as written, {what})"
 
 
+def wording(chapter: Chapter) -> str:
+    """
+    A short fingerprint of the chapter's wording: the words read_chapter keeps
+    (case-folded, without punctuation and without citations), in order, and
+    the text of its quotations. A change of notation or of a citation's form
+    leaves it as it is; a changed, added or removed word changes it.
+    """
+    h = hashlib.sha256()
+    h.update("\x1f".join(w for w in chapter.words if w is not None).encode("utf-8"))
+    for _, quote in chapter.quotes:
+        h.update(b"\x1e" + " ".join(tokens(quote)).encode("utf-8"))
+    return h.hexdigest()[:12]
+
+
 def checked_chapter(path: Path) -> Path:
     """The chapter argument, or exit 2 if it cannot be opened or is no chapter."""
     try:
@@ -1150,6 +1177,15 @@ def main() -> None:
             sys.exit(2)
         print(word_count(read_chapter(checked_chapter(Path(rest[0])))))
         sys.exit(0)
+    if "--wording" in args:
+        # the fingerprint alone, for each chapter given: no sources needed
+        rest = [a for a in args if a != "--wording"]
+        if not rest or args.count("--wording") != 1 or any(a.startswith("--") for a in rest):
+            print(USAGE, file=sys.stderr)
+            sys.exit(2)
+        for a in rest:
+            print(f"Wording: {wording(read_chapter(checked_chapter(Path(a))))}  {a}")
+        sys.exit(0)
     # the other chapters, for A.2 of checklists/consistency.md: the paths after --chapters
     other_args = None
     if "--chapters" in args:
@@ -1267,6 +1303,7 @@ def main() -> None:
     if other_args is not None:
         print(f"  Other chapters: {len(others)}" + (f" ({', '.join(s.label for s in others)})" if others else ""))
     print(f"  {word_count(chapter)}")
+    print(f"  Wording: {wording(chapter)} (fingerprint of the text without citations; --wording prints it for a file)")
     if chapter.bibliography:
         first, last = chapter.bibliography
         print(f"  Not counted: the bibliography, " + (f"{chapter.unit}s {first}-{last}" if last
