@@ -211,6 +211,8 @@ Fill all sections:
 - Changed files (Git diff summary), also the files Steps 2–4 change after the handover is written
 - Points for `00_Feedback_log.md`
 
+A phase folder this chat worked in that has no `README.md` gets one with the handover: the goal of the phase, from the workflow file. In the setup chat that is the first phase's folder, which holds the setup's handover.
+
 ### Step 2: Update status
 
 File: `00_Status.md`
@@ -330,7 +332,7 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
 - If used here: simple draft + supervisor revision cycle
 
 ### `02_Literature`
-- Check if `literature.bib` exists (reference manager integration)
+- Check if `literature.bib` exists (reference manager integration; a file the user keeps by hand: `00_Decisions.md` says so since setup step 0.4, and no agent writes it)
 - The research-agent creates and fills one extract per source, `extracts/<citekey>.md` (`research-agent.md`)
 - With one verifier per source, each report is `verification/extracts_<citekey>_round_<n>.md`
 - A ❓ that sets a PDF's printed page against its text goes to the user, who looks at the page: until the answer, the extract stays as it is, no revision and no later round settles it, and no handover or feedback-log entry makes a rule of it
@@ -340,7 +342,7 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
 
 ### `03_Theory_chapters`
 - Standard workflow: research -> source-verifier -> writer -> word count ("The page budget") -> `scripts/verbatim_check.py` -> source-verifier -> format-verifier -> status update (research and the first source-verifier as `02_Literature` says)
-- Files: `03_Theory_chapters/chapter_<n>_<slug>.md`
+- Files: `03_Theory_chapters/chapter_<n>_<slug>.md`. A chapter file that a project already has under another name keeps it: reports, status rows and exports go by the file's name
 - The chapter's structure comes from the user or, with no outline from the user, from the writer, who builds it from the verified extracts within the budget and names what it left out. Draft no outline, no order of paragraphs and no word targets per paragraph yourself, put none to the user before the writer starts, and write no such step into a start prompt ("Principles", "No content of your own"); this holds for every chapter
 
 ### `04_Methods` (master / empirical)
@@ -358,7 +360,7 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
 - Data-agent takes the lead: it makes the tables and figures, as `04_Methods/design.md` plans them
   - What the design leaves open and the data-agent decides (what a table or figure shows, a grouping, how a value is rounded) it names in its answer as its choice: put each to the user before the writer's task, since the chapter is built on it
 - Strict data separation: `05_Empirical/data/raw/` read-only, never modify
-- The writer drafts the chapter from the data-agent's outputs
+- The writer drafts the chapter from the data-agent's outputs, as `05_Empirical/empirical_chapter.md` (several empirical chapters: one file each, named as in `03_Theory_chapters`)
 - Check three-way consistency: raw data <-> table or figure <-> text (data-agent), then that the chapter does what design and methods chapter say (methods-agent: `methods-agent.md`, "Consistency of methods and results"; it writes its report itself, `04_Methods/consistency_round_<n>.md`, which the task prompt names among the files it may change, and you read it whole), then the source verification, then the format (format-verifier)
 - A sentence that reports the work's own data rests on a table or figure of the data-agent, or on its file of key figures for a number that stands in neither (a quotation from the work's own material: on the raw data), not on a source: the three-way check verifies it. The source-verifier gets the chapter like any other, with the verbatim report; such a sentence needs no source there (`source-verifier.md`, step 1)
   - Its numbers are the data-agent's to check, not the source-verifier's: give the verifier no raw data to count them from
@@ -373,12 +375,12 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
 
 ### `06_Discussion_Conclusion`
 - Writer-agent leads
-- Order: discussion first, then conclusion
+- Order: discussion first, then conclusion, as `06_Discussion_Conclusion/discussion.md` and `conclusion.md`; a work whose structure has no discussion chapter (`00_Decisions.md`) writes the conclusion alone
 - Conclusion must answer the research question, not expand the topic
 - In an empirical work, the task prompt of the source-verifier's round gives `04_Methods/design.md` and the empirical chapter's file as well: a number or result of the work's own data that the chapter repeats is compared with that chapter, and a claim with the reach the design allows (`source-verifier.md`, step 1)
 
 ### `07_Introduction`
-- ALWAYS last
+- ALWAYS last, as `07_Introduction/introduction.md`
 - No changes to main chapters permitted — only introduction, abstract, summary
 - In an empirical work, its round gets the design and the empirical chapter as the conclusion's does ("`06_Discussion_Conclusion`")
 - If content adjustments are needed: document the phase rollback in `00_Decisions.md` and name the phase to return to in `00_Status.md` and the handover
@@ -459,7 +461,7 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
   - If it exists in a multi-project sub-project → the same step still calls the `style-resolver`, to verify it ("Verify only" in `style-resolver.md`): do not make that check yourself
   - An entry it reports as misplaced you put in its place yourself, with a row in the version history, and say so; ask the user only where an answer is missing
   - Then have the user confirm for this sub-project the answers it lists: each n/a value on a line of its own, with the question whether the element occurs here; the other values as one list of key and value, to which the user names what does not hold. An answer that does not hold opens its entry again; record the confirmation in `00_Decisions.md`
-- If `handover.md` of the current phase is missing → if this chat opens a new phase, that is as it should be: read the previous phase's (start ritual, item 2), write this phase's with the chat closure ritual, and its `README.md` (the goal of the phase, from the workflow file) if there is none; otherwise ask the user
+- If `handover.md` of the current phase is missing → if this chat opens a new phase, that is as it should be: read the previous phase's (start ritual, item 2), write this phase's with the chat closure ritual, which also gives the folder its `README.md` ("Step 1: Write/update handover.md"); otherwise ask the user
 - If the "Open questions" of `styleguide.md` still list a `[content]` entry (or one without a tag) → before drafting any chapter: STOP, clarification required
 - If they still list a `[format]` entry → before format work (Phase B): STOP, clarification required
   - In a multi-project, an entry that concerns only another sub-project's output (the defense's slides, for example) waits for that sub-project: it does not count as open for this one's export or transition. Say so in one line

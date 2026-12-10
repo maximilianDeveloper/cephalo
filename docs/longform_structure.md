@@ -165,7 +165,7 @@ Methods chapter, written by methods-agent. Output: `methods_chapter.md`. Precond
 
 ### Phase 05_Empirical (master / empirical only)
 
-Empirical chapter, written by writer-agent based on data-agent outputs. Strict raw-data separation:
+Empirical chapter, `empirical_chapter.md`, written by writer-agent based on data-agent outputs. Strict raw-data separation:
 
 - `data/raw/` is read-only. Never modify. Never commit personal data (handled via `.gitignore`).
 - `data/processed/` and `data/outputs/` are managed by the data-agent.
@@ -173,7 +173,7 @@ Empirical chapter, written by writer-agent based on data-agent outputs. Strict r
 
 ### Phase 06_Discussion_Conclusion
 
-Synthesis. Two files: `discussion.md` and `conclusion.md`.
+Synthesis. Two files: `discussion.md` and `conclusion.md`; a work without a discussion chapter has the conclusion alone.
 
 ### Phase 07_Introduction
 

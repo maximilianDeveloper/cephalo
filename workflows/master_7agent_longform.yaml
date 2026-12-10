@@ -152,6 +152,7 @@ phases:
         manual: true
         task: |
           Only with a reference manager (optional, checklists/precheck.md, section 5); without one, skip this step and write no literature.bib.
+          A literature.bib that is there without one (the user keeps it by hand): the orchestrator asks once whether a reference manager exports it and records the answer in 00_Decisions.md. A file kept by hand is the user's to keep current; no agent writes it.
           - Reference manager collection created?
           - BibTeX export configured (Better BibTeX or equivalent)?
           - Auto-export to 02_Literature/literature.bib?
@@ -280,7 +281,7 @@ phases:
     directory: 06_Discussion_Conclusion/
     agents: [orchestrator-longform, writer, source-verifier, format-verifier]
     content_or_form_phase: A
-    order: [discussion, conclusion]
+    order: [discussion, conclusion]   # a work without a discussion chapter writes the conclusion alone
     note: |
       In an empirical work the source-verifier gets 04_Methods/design.md and
       the empirical chapter with the round of a discussion or the conclusion,
