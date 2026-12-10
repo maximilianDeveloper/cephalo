@@ -72,6 +72,16 @@ line for each chapter given, with its path, and needs no sources: compared
 with the line of a saved report, it shows whether the chapter's wording is
 still the one that report was made for.
 
+--terms looks up an extract's "Terms NOT in source" lists in the source
+itself: it reads the lists of the extract file and the text of the source
+files given after it (PDF or text; give the extract's own source, not the
+folder of all sources) and lists each term the source has after all, with
+the entry it stands in and the page: the term as written, or a form of it
+that differs by an ending of one or two letters. A term that only begins a
+longer word of the source is listed apart, without changing the exit code. Exit codes with --terms:
+0 = no listed term found, 1 = at least one found, 2 = bad arguments, a file
+that cannot be read, no such list in the extract or no source text.
+
 With --chapters and the paths after it, the chapter is also compared with
 the other chapters, for the self-plagiarism check between chapters (A.2 of
 checklists/consistency.md): chapter files, or the .md and .docx files
@@ -94,6 +104,7 @@ Usage:
     python scripts/verbatim_check.py <chapter> <source> [<source> ...] [--chapters <chapter or folder> ...]
     python scripts/verbatim_check.py --words <chapter>
     python scripts/verbatim_check.py --wording <chapter> [<chapter> ...]
+    python scripts/verbatim_check.py --terms <extract> <source> [<source> ...]
     python scripts/verbatim_check.py workspace/output/chapters/ch_2_basics.md workspace/sources/
     python scripts/verbatim_check.py workspace/output/chapters/ch_3_conclusion.md workspace/sources/ --chapters workspace/output/chapters/
     python scripts/verbatim_check.py --help
@@ -137,7 +148,8 @@ POLISH, RISK, SERIOUS = 5, 8, 15
 
 USAGE = ("Usage: python scripts/verbatim_check.py <chapter> <source> [<source> ...] [--chapters <chapter or folder> ...]\n"
          "       python scripts/verbatim_check.py --words <chapter>\n"
-         "       python scripts/verbatim_check.py --wording <chapter> [<chapter> ...]")
+         "       python scripts/verbatim_check.py --wording <chapter> [<chapter> ...]\n"
+         "       python scripts/verbatim_check.py --terms <extract> <source> [<source> ...]")
 CHAPTER_SUFFIXES = {".md", ".markdown", ".txt", ".docx"}
 # The chapter files of a folder given to --chapters, as state_check.py reads one
 FOLDER_SUFFIXES = {".md", ".markdown", ".docx"}
@@ -1032,6 +1044,136 @@ def source_files(arg: str, unchecked: list) -> list:
 
 
 # ---------------------------------------------------------------------------
+# Terms an extract lists as not in the source (--terms)
+# ---------------------------------------------------------------------------
+
+TERMS_LINE = re.compile(r"^\s*(?:[-*+]\s*)?\*\*Terms NOT in(?: the)? source:?\*\*:?\s*(.*)$", re.I)
+QUOTE_HEADING = re.compile(r"^#{2,4}\s+(Q\d+)\b")
+ENDING = 2  # letters by which a source word and a term's word may differ at the end: an inflected form
+STEM = 4    # ... if the shorter of the two has at least this many letters
+
+
+def same_word(term: str, word: str) -> bool:
+    """The term's word, or a form of it: one begins with the other and has at most ENDING letters more."""
+    if term == word:
+        return True
+    short, long = sorted((term, word), key=len)
+    return len(short) >= STEM and long.startswith(short) and len(long) - len(short) <= ENDING
+
+
+def listed_terms(path: Path) -> list:
+    """(entry, term) for each term of the extract's "Terms NOT in source" lists."""
+    found, entry = [], None
+    for n, line in enumerate(read_file_text(path).split("\n"), 1):
+        m = QUOTE_HEADING.match(line)
+        if m:
+            entry = m.group(1)
+            continue
+        m = TERMS_LINE.match(line)
+        if not m:
+            continue
+        value = re.sub(r"\([^()]*\)", " ", m.group(1)).strip().strip("[]")  # a remark in parentheses is no term
+        for part in re.split(r"[,;]", value):
+            term = part.strip().strip("\"'„“”‚‘’«»›‹*_` ")
+            if tokens(normalize(term)):
+                found.append((entry or f"line {n}", term))
+    return found
+
+
+def term_places(term: list, seq: Sequence) -> tuple:
+    """
+    Where the term's words stand in a row in the source: the pages of the
+    places where each word is the term's own or a form of it (same_word),
+    with the forms found; and, for a term of one word, the longer words of
+    the source that begin with it.
+    """
+    n, words = len(term), seq.words
+    hits, forms, longer = [], set(), {}
+    for i in range(len(words) - n + 1):
+        w = words[i]
+        if all(same_word(term[k], words[i + k]) for k in range(n)):
+            hits.append(seq.pages[i])
+            forms.add(" ".join(words[i:i + n]))
+        elif n == 1 and len(term[0]) >= STEM and w.startswith(term[0]):
+            longer.setdefault(w, []).append(seq.pages[i])
+    return hits, forms, longer
+
+
+def pages_note(seq: Sequence, pages: list) -> str:
+    distinct = sorted({p for p in pages if p is not None}, key=lambda p: (len(p), p))
+    if seq.kind != "pdf" or not distinct:
+        return seq.label
+    return f"{seq.label}, PDF page{'s' if len(distinct) > 1 else ''} {', '.join(distinct)}"
+
+
+def check_terms(args: list) -> None:
+    if len(args) < 2 or any(a.startswith("--") for a in args):
+        print(USAGE, file=sys.stderr)
+        sys.exit(2)
+    extract = Path(args[0])
+    try:
+        listed = listed_terms(extract)
+    except (OSError, UnicodeError) as exc:
+        fail(f"cannot read {extract}: {one_line(exc)}")
+    if not listed:
+        fail(f'no "Terms NOT in source" list found in {extract}')
+    terms = [(entry, term, tokens(normalize(term))) for entry, term in listed]
+    vocabulary = {w for _, _, toks in terms for w in toks}
+    seqs, unchecked, unreadable = [], [], []
+    for arg in args[1:]:
+        for f in source_files(arg, unchecked):
+            if f.suffix.lower() in (".md", ".markdown"):
+                continue  # an extract is no source text
+            try:
+                seqs += read_pdf(f, vocabulary, unchecked) if f.suffix.lower() == ".pdf" else read_text(f)
+            except NotChecked as exc:
+                unchecked.append(f"{f} ({exc})")
+            except Exception as exc:
+                unreadable.append(f"{f} ({one_line(exc)})")
+    print(f"Term check for: {extract.name}")
+    print(f"  Terms NOT in source: {len(terms)} in {len({e for e, _, _ in terms})} entries")
+    print(f"  Sources: {', '.join(s.label for s in seqs) or 'none read'}")
+    print()
+    found, inside = [], []
+    for entry, term, toks in terms:
+        for seq in seqs:
+            hits, forms, longer = term_places(toks, seq)
+            if hits:
+                shown = ""
+                if forms != {" ".join(toks)}:
+                    shown = " as " + ", ".join(f'"{f}"' for f in sorted(forms))
+                found.append(f'    {entry} "{term}": {pages_note(seq, hits)}{shown}')
+            elif longer:
+                few = sorted(longer)[:4]
+                inside.append(f'    {entry} "{term}": only in ' + ", ".join(f'"{w}"' for w in few)
+                              + (" and others" if len(longer) > len(few) else "")
+                              + f" ({pages_note(seq, [p for w in few for p in longer[w]])})")
+    if found:
+        print("Listed as not in the source, but the source has them (correct the list or the entry):")
+        print("\n".join(found))
+    elif seqs:
+        print("✅ No listed term found in the source text")
+    if inside:
+        print()
+        print("Only as the beginning of a longer word (no finding: check whether the list means that word):")
+        print("\n".join(inside))
+    if (found or inside) and any(s.kind == "pdf" for s in seqs):
+        print()
+        print("A PDF page is the viewer's page index, which may differ from the printed page number.")
+    for title, items in (("Could not be read", unreadable), ("Not checked", unchecked)):
+        if items:
+            print()
+            print(f"{title}:")
+            for item in items:
+                print(f"    {item}")
+    if unreadable or not seqs:
+        if not seqs:
+            print("Error: no source text to look the terms up in", file=sys.stderr)
+        sys.exit(2)
+    sys.exit(1 if found else 0)
+
+
+# ---------------------------------------------------------------------------
 # Matching
 # ---------------------------------------------------------------------------
 
@@ -1186,6 +1328,11 @@ def main() -> None:
         for a in rest:
             print(f"Wording: {wording(read_chapter(checked_chapter(Path(a))))}  {a}")
         sys.exit(0)
+    if "--terms" in args:
+        if args.count("--terms") != 1:
+            print(USAGE, file=sys.stderr)
+            sys.exit(2)
+        check_terms([a for a in args if a != "--terms"])
     # the other chapters, for A.2 of checklists/consistency.md: the paths after --chapters
     other_args = None
     if "--chapters" in args:

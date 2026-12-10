@@ -109,6 +109,8 @@ The second list is the more important one. It prevents the most common error: a 
 
 How to find the "NOT in source" list: think of 2–3 related terms from the topic area that a reader might expect. Check whether the source actually uses them. What it doesn't use goes on the negative list. List at most three per entry, the ones a writer is most likely to reach for; a longer list costs time without making the extract safer.
 
+Your reading is no check of a negative list: in a long source, a term you did not notice stands on another page. When the extract is written, and again after every change to one of its term lists (a revision, a verifier's note), run `python3 scripts/verbatim_check.py --terms <extract> <source file>` (on Windows `py`; in a multi-project sub-project `../scripts/verbatim_check.py`; `docs/scripts.md`). It looks each listed term up in the source's text and names those the source has after all, with the page. Take such a term off the list, and say in your answer that the check ran and what it found. If it cannot run or cannot read the source (no Python, a scan), say so: the lists then rest on your reading alone.
+
 ### Rule 3: Multi-page claims use full ranges
 
 When a claim spans multiple pages, record the **full range**, not just the starting page.
@@ -257,7 +259,7 @@ After your extract, the source-verifier checks it against the original source. T
 - Secondary citation overlooked
 - Page number too narrow (single page instead of range)
 
-These flow back to you — update the extract and set status to `verified` when the source-verifier marks it ✅. Notes on your own wording (core claims, labels) come with a ✅ as well: apply them once; they need no new verification round. Only a ✅ sets `verified`: if the loop limit is reached without one, the extract stays `draft` and the orchestrator asks the user.
+These flow back to you — update the extract and set status to `verified` when the source-verifier marks it ✅. Notes on your own wording (core claims, labels) come with a ✅ as well: apply them once; they need no new verification round. A note that would change a quote, a page number or a term list is no note, since no round would see the change: leave it, and name it in your answer for the orchestrator. Only a ✅ sets `verified`: if the loop limit is reached without one, the extract stays `draft` and the orchestrator asks the user.
 
 ### ↔ Writer-agent
 The writer-agent reads your extracts and builds prose from them, and records the entries it used by quote ID in the **Used in:** line. The cleaner your extracts, the fewer correction loops later.

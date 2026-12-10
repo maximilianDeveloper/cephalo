@@ -1657,6 +1657,21 @@ jobs:
           grep -qF "  Wording: $WA (" "$V/out.txt"
           expect 2 python scripts/verbatim_check.py --wording
           expect 2 python scripts/verbatim_check.py --wording "$V/missing.md"
+          # --terms: an extract's "Terms NOT in source" lists against the source text
+          printf '%s\n' '# Smith (2020)' '' '## Page 1' '' '### Q1' '- **Terms IN source:** "green roofs"' '- **Terms NOT in source:** cooling, watered, "substrates"' '' '### Q2' '- **Terms NOT in source:** evapo, heat island (not on p. 2)' > "$V/terms.md"
+          expect 1 python scripts/verbatim_check.py --terms "$V/terms.md" "$V/src/pdf/smith.pdf"
+          grep -qF 'Terms NOT in source: 5 in 2 entries' "$V/out.txt"
+          # a word hyphenated across the page break, and an inflected form
+          grep -qF 'Q1 "watered": smith.pdf, PDF page 1' "$V/out.txt"
+          grep -qF 'Q1 "substrates": smith.pdf, PDF page 2 as "substrate"' "$V/out.txt"
+          grep -qF 'Q2 "evapo": only in "evaporation" (smith.pdf, PDF page 2)' "$V/out.txt"
+          if grep -q 'cooling\|heat island' "$V/out.txt"; then cat "$V/out.txt"; echo "a term the source does not have was listed"; exit 1; fi
+          printf '%s\n' '### Q1' '- **Terms NOT in source:** cooling, heat island' > "$V/terms_ok.md"
+          expect 0 python scripts/verbatim_check.py --terms "$V/terms_ok.md" "$V/src/pdf/smith.pdf"
+          grep -qF 'No listed term found in the source text' "$V/out.txt"
+          expect 2 python scripts/verbatim_check.py --terms "$V/chapter.md" "$V/src/pdf/smith.pdf"
+          expect 2 python scripts/verbatim_check.py --terms "$V/terms.md" "$V/missing.pdf"
+          expect 2 python scripts/verbatim_check.py --terms "$V/terms.md"
           # bad arguments
           expect 2 python scripts/verbatim_check.py "$V/chapter.md"
           expect 2 python scripts/verbatim_check.py "$V/missing.md" "$V/src"
