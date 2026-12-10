@@ -331,7 +331,9 @@ phases:
         over all chapters and B.2-B.3 in one call) ran before the A -> B
         transition; its report, workspace/output/verification/
         consistency_final.md, stands with the rounds after it, and no new
-        call follows here. The orchestrator takes B.1 and B.4 from the last
+        call follows here, once scripts/verbatim_check.py --wording shows
+        that each chapter still has the wording its last verification read.
+        The orchestrator takes B.1 and B.4 from the last
         format report and the scripts and names B.7 to the user; it judges
         no content itself.
     

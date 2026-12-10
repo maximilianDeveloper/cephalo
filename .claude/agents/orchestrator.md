@@ -342,6 +342,9 @@ Before the A → B transition, once every chapter has passed (the introduction i
 
 After Phase B, in the workflow's closing step F.1 (the scripts read the DOCX that Phase B exports):
 - Part A, B.2 and B.3 stand as that check rated them (`consistency_final.md`), with the rounds after it: no new call for them
+- See first that it still covers the text: `python3 scripts/verbatim_check.py --wording <chapter files>` (on Windows `py`) prints a line `Wording:` per chapter. Compare each with that line in the chapter's latest verbatim report, the final check's `<name>_final_verbatim.txt` or that of a round after it: the same value means that no word changed since, only notation or a citation's form
+  - Another value: the chapter's text changed after its last verification. Find what (`git diff`, the fixes the format reports name). A change of wording gets the round of its changed sentences now, as above for a later change; a change of form alone, such as a heading's number, you name to the user with both values
+  - A report without that line was made with an earlier cephalo version: say so, and go by `git diff` of the chapter files since that report
 - A work that went through the transition without that check (the report is missing, as after a transition made with an earlier cephalo version) runs it now
 - A content issue that surfaces in Phase B is a rollback, as the workflow's `rollback_b_to_a` says: the phase in `workspace/state.md`, the writer for that passage, its verification, an entry in the decision log; then a new export and a format round on it ("Feedback loop control" counts the revision)
 - B.1 and B.4 you take from the last format report and the scripts; B.7 is the user's: name its points as steps left to them
