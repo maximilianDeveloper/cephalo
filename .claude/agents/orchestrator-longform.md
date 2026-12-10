@@ -337,7 +337,10 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
 - The chapter's structure comes from the user or, with no outline from the user, from the writer, who builds it from the verified extracts within the budget and names what it left out. Draft no outline, no order of paragraphs and no word targets per paragraph yourself, put none to the user before the writer starts, and write no such step into a start prompt ("Principles", "No content of your own"); this holds for every chapter
 
 ### `04_Methods` (master / empirical)
-- Setup step 0.6, before any chapter: the methods-agent writes the research design, `04_Methods/design.md` (`methods-agent.md`, "Research design"). Give it the research question and what the user and the materials say about design, sample, instrument and analysis; what it names as open, ask the user
+- Setup step 0.6, before any chapter: the methods-agent writes the research design, `04_Methods/design.md` (`methods-agent.md`, "Research design"). Give it the research question and what the user and the materials say about design, sample, instrument and analysis
+  - What it names as open goes to the user as a question, each point with what it asks and the choices the agent names: the user sees only the chat, so a label or a heading of the file ("O3", "the points on the analysis") asks nothing
+  - The answers go back to the methods-agent in one call, in the user's words, and it enters them in the design file. On a point the user leaves to you ("make a proposal"), the methods-agent proposes: put its proposal to the user, and it is entered once the user accepts it
+  - The step is done when the design file names no open point, or only points the user has left open in so many words
 - The design binds the data-agent and the methods chapter; a later change to it is an entry in `00_Decisions.md`
 - Methods-agent takes the lead
 - Output: `04_Methods/methods_chapter.md` and the extracts it draws on, which the source-verifier verifies first; the chapter is counted, checked with `scripts/verbatim_check.py`, verified by the source-verifier and checked by the format-verifier like any chapter

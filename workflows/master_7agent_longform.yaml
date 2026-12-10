@@ -186,7 +186,10 @@ phases:
           The design decision (qualitative / quantitative / mixed-methods) 
           is binding for everything that follows (orchestrator-longform.md,
           "`04_Methods` (master / empirical)"; methods-agent.md, "Research
-          design").
+          design"). What the methods-agent names as open, the orchestrator
+          asks the user, each point with its question; the methods-agent
+          enters the answers, and the step is done when the design names no
+          open point.
   
   # ===========================================================
   # Lead-in phases (same as bachelor longform)
@@ -230,9 +233,8 @@ phases:
       discussion.
     
     chat_structure:
-      - One chat for design refinement (based on 04_Methods/design.md)
-      - One chat for methods chapter draft
-      - One chat for revision after methodological literature check
+      - One chat for the methods chapter, with its draft and its verification rounds (the design stands since setup step 0.6; a later change to it is an entry in 00_Decisions.md)
+      - A chat before it only where the chapter draws on methodological sources whose extracts are still to be written and verified
 
     note: |
       The source-verifier gets 04_Methods/design.md and the study's

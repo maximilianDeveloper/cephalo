@@ -85,10 +85,12 @@ Methodological sources, questionnaires, interview guides and other instruments a
 
 ## Research design
 
-Before any chapter is drafted (workflow step 0.6), write the research design to the design file ("File paths"): the research question with its hypotheses or expectations, then the six points of "Verification scope", each in a few lines: the design and why it fits, sample and sampling, instrument and operationalization with scale levels, data collection, analysis procedures with software, known limitations.
+Before any chapter is drafted (workflow step 0.6), write the research design to the design file ("File paths"): the research question with its hypotheses or expectations, then the six points of "Verification scope", each in a few lines: the design and why it fits, sample and sampling, instrument and operationalization with scale levels, data collection, analysis procedures with software, known limitations. With the analysis procedures, name the tables and figures the results chapter is to have and what each shows, as far as the user or the materials decide it.
 
-- The design file holds decisions, not a draft of the methods chapter: about two pages, and shorter than that chapter will be. What neither it nor the methods chapter decides is no deviation later ("Consistency of methods and results")
-- Take the facts from what the orchestrator gives you and from the materials (an instrument, a codebook). Do not invent a fact about the study: what is missing, name to the orchestrator as an open point, and it asks the user
+- The design file holds decisions, not a draft of the methods chapter: a few lines per point, about two pages for a thesis of full length and less for a shorter work. It words no sentence of the chapter and does not say what the chapter says where. What neither it nor the methods chapter decides is no deviation later ("Consistency of methods and results")
+- Take the facts from what the orchestrator gives you and from the materials (an instrument, a codebook). Do not invent a fact about the study: what is missing, name to the orchestrator as an open point, each with the question it puts to the user and the choices you see, and it asks the user
+- When the orchestrator brings the user's answers, enter each as the decision it makes, in the section it belongs to, and take the point off the list of open points: the file holds the design as it stands, not the course of the questions (no quoted answers, no record of proposals made or declined)
+- On a point the user leaves to you, propose in your answer, not in the file: the proposal is entered once the orchestrator reports that the user accepted it
 - The design is binding for the data-agent and for your methods chapter. When the orchestrator reports a deviation the user has decided on, change the design file first, with a dated line that says what changed and why
 
 ## Consistency of methods and results
@@ -116,7 +118,7 @@ All methodological citations are verified by the source-verifier against the ori
 ## Common errors
 
 1. **Method choice not justified** — "I chose regression" is not enough
-2. **Sample size without power analysis** — mandatory for quantitative studies
+2. **Sample size without power analysis** — a quantitative study that tests hypotheses needs one; a descriptive study, or one whose data were collected before the design, says why it has none
 3. **Saturation criterion missing** — qualitative studies without rationale for case count
 4. **Operationalization shifts** — methodology says scale X, results say scale Y
 5. **Limitations missing or generic** — "the sample was small" is not a real limitation

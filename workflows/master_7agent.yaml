@@ -97,7 +97,10 @@ phases:
           Without a defined methodology, no data agent can work. The design 
           decision (qualitative / quantitative / mixed-methods) is binding 
           for everything that follows (orchestrator.md, "Empirical works:
-          methods and data"; methods-agent.md, "Research design").
+          methods and data"; methods-agent.md, "Research design"). What the
+          methods-agent names as open, the orchestrator asks the user, each
+          point with its question; the methods-agent enters the answers, and
+          the step is done when the design names no open point.
   
   # ===========================================================
   # Phase A - Content

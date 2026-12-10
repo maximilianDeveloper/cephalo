@@ -157,7 +157,10 @@ A statement about the project's state in a task prompt ("the decision log record
 
 Only for a work with an empirical part (`master_7agent`: steps 0.6, A.M, A.E and F.3). Its other chapters (theory, discussion, conclusion, introduction) follow "For each chapter" above.
 
-- **Step 0.6, before any chapter:** the methods-agent writes the research design, `workspace/methods/design.md` (`methods-agent.md`, "Research design"). Give it the research question and what the user and the materials say about design, sample, instrument and analysis; what it names as open, ask the user
+- **Step 0.6, before any chapter:** the methods-agent writes the research design, `workspace/methods/design.md` (`methods-agent.md`, "Research design"). Give it the research question and what the user and the materials say about design, sample, instrument and analysis
+  - What it names as open goes to the user as a question, each point with what it asks and the choices the agent names: the user sees only the chat, so a label or a heading of the file ("O3", "the points on the analysis") asks nothing
+  - The answers go back to the methods-agent in one call, in the user's words, and it enters them in the design file. On a point the user leaves to you ("make a proposal"), the methods-agent proposes: put its proposal to the user, and it is entered once the user accepts it
+  - The step is done when the design file names no open point, or only points the user has left open in so many words
 - The design binds the data-agent and the methods chapter; a later change to it is a decision for the decision log
 - **Methods chapter (A.M):** the methods-agent writes it and the extracts it draws on, which the source-verifier verifies first. The chapter is counted, checked with `scripts/verbatim_check.py`, verified by the source-verifier and checked by the format-verifier like any chapter
   - Give the source-verifier `workspace/methods/design.md` and the study's materials (instrument, codebook) with it: a sentence about the study rests on them (`source-verifier.md`, step 1). A work without methodological sources has no extracts for this chapter, and the first verification falls away
