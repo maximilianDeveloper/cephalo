@@ -42,7 +42,7 @@
 | ... | ... | ... | - | ⬜ | ⬜ | ⬜ | ⬜ |
 | Conclusion | Summary and outlook | 2.0 | - | ⬜ | ⬜ | ⬜ | ⬜ |
 
-Status symbols: ⬜ not started · 🔵 in progress · ✅ done · ⚠️ revision needed
+Status symbols: ⬜ not started · 🔵 in progress · ✅ done · ⚠️ revision needed · n/a the chapter does not have this step
 
 ---
 

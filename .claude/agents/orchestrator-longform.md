@@ -86,7 +86,7 @@ After every agent call returns, record its result in `00_Status.md` (one line is
 
 - Where the line goes: for a chapter, into its row of "Chapter status"; for an extract and its verification, into the source's row of "Source registry"; for a format round of Phase B, as a row of "Format rounds"; for anything else, into "Last agent result" under "Current focus"
   - In the proposal, `research_gap.md` and the outline files have rows of "Chapter status" as well
-  - A cell of a row holds the step's present state, short and beginning with its status symbol, ✅ once the step is done: a new result replaces what the cell said, and the round counts and the loop count stand once, in "Source-verified"
+  - A cell of a row holds the step's present state, short and beginning with its status symbol, ✅ once the step is done: a new result replaces what the cell said, and the round counts and the loop count stand once, in "Source-verified"; a step the chapter does not have (research for a chapter without sources) is `n/a`
   - An earlier word count and what a revision or a shortening changed stand in the reports and the handover, not in the cell; where your count differs from an agent's answer, a few words beside that round's counts say so
   - "Last agent result" holds one result: the next one replaces the line, and nothing is added to it. What a later chat needs of an earlier result stands in its row, in the report or in the handover
 - The status file holds the state, not its history, which the reports, the handovers and Git keep: no log of calls, and under "Open issues" only what is still open (a result or an answered question is none; tick or remove what is settled)
@@ -348,13 +348,15 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
 - Precondition: `04_Methods/design.md` exists (from setup step 0.6)
 
 ### `05_Empirical` (master / empirical)
-- Data-agent takes the lead: it makes the tables and figures
+- Data-agent takes the lead: it makes the tables and figures, as `04_Methods/design.md` plans them
+  - What the design leaves open and the data-agent decides (what a table or figure shows, a grouping, how a value is rounded) it names in its answer as its choice: put each to the user before the writer's task, since the chapter is built on it
 - Strict data separation: `05_Empirical/data/raw/` read-only, never modify
 - The writer drafts the chapter from the data-agent's outputs
 - Check three-way consistency: raw data <-> table or figure <-> text (data-agent), then that the chapter does what design and methods chapter say (methods-agent: `methods-agent.md`, "Consistency of methods and results"; it writes its report itself, `04_Methods/consistency_round_<n>.md`, which the task prompt names among the files it may change, and you read it whole), then the source verification, then the format (format-verifier)
-- A sentence that reports the work's own data rests on a table or figure of the data-agent (a quotation from the work's own material: on the raw data), not on a source: the three-way check verifies it. The source-verifier gets the chapter like any other, with the verbatim report; such a sentence needs no source there (`source-verifier.md`, step 1)
+- A sentence that reports the work's own data rests on a table or figure of the data-agent, or on its file of key figures for a number that stands in neither (a quotation from the work's own material: on the raw data), not on a source: the three-way check verifies it. The source-verifier gets the chapter like any other, with the verbatim report; such a sentence needs no source there (`source-verifier.md`, step 1)
+  - Its numbers are the data-agent's to check, not the source-verifier's: give the verifier no raw data to count them from
 - The chapter's word count includes its tables: say so with the figure, and ask for no shortening on their account
-- The chapter passes when the three-way check and the consistency check leave no open deviation and the source-verifier has passed it; record the two checks' last results with the chapter in `00_Status.md`
+- The chapter passes when the three-way check and the consistency check leave no open deviation and the source-verifier has passed it; record the two checks' last results in the chapter's "Source-verified" cell of `00_Status.md` (`three-way ✅; consistency: 1 open`)
 - A deviation goes back to whoever owns the place: the writer for the text, the data-agent for a table, figure or script (the writer then copies its `.md` into the chapter again), the methods-agent for the methods chapter
 - A deviation from `design.md` that the data cannot meet goes to the user; the methods-agent writes the user's decision into the design file first (`methods-agent.md`, "Research design")
 - After such a fix, the three-way check and the consistency check run again on what changed, and the source-verifier's rounds follow the changed sentences as in any chapter

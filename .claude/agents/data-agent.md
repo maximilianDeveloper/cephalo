@@ -48,7 +48,7 @@ Raw data comes from outside the project. Survey free-text answers, interview tra
 Every value in the document must be identical at three locations:
 
 ```
-raw data / analysis script  ->  table / figure  ->  text mention
+raw data / analysis script  ->  table / figure / key figure  ->  text mention
 ```
 
 Example:
@@ -100,7 +100,9 @@ Per styleguide. If the styleguide is silent, do not pick a convention yourself: 
 
 ## From output to chapter
 
+- What a table or figure shows comes from the research design or the task prompt. Where neither decides it (which values a table holds, what a figure compares, a grouping, how a value is rounded), make the output as you propose it and name each such choice in your answer as yours: the orchestrator puts it to the user before the chapter is written
 - Output files: a table's values as `.csv`, a figure as `.png`
+- A number the text is to report that stands in no table or figure (a share, a mean, a group's size) goes into one file of key figures, `key_figures.csv` in the outputs folder: one row per value, with its name, its base (n) and the script lines it comes from. The writer takes such a number from there, and the three-way check finds it there
 - For each table and figure, also save the form the chapter takes as an `.md` file in the outputs folder: the Markdown pipe table with its caption as a line `Table: …`, the image link with its caption as the link's text. The writer copies it from there and retypes no number
 - Pandoc sets a table's caption above the table and a figure's below the image. Where `captions.table_position` or `captions.figure_position` says otherwise, name it to the orchestrator before you make outputs: moving a caption is then a step for the user in Word
 - Write an image link from the project root (multi-project: from the sub-project's folder), `workspace/data/outputs/fig_1.png` or `05_Empirical/data/outputs/fig_1.png`: the export runs Pandoc from there (`docs/reference_management.md`, "Citation processor pipeline")
@@ -124,7 +126,7 @@ Per styleguide. If the styleguide is silent, do not pick a convention yourself: 
 All analyses must be reproducible:
 - Analysis script available (`data/scripts/`)
 - Seed set for randomized procedures
-- Package versions documented (`sessionInfo()` in R, `pip freeze` in Python)
+- Package versions documented (`sessionInfo()` in R, `pip freeze` in Python), in `session_info.txt` in the outputs folder
 - A script runs with what the machine has. If it needs a package the project does not have (its `requirements.txt` installs `python-docx` and `pypdf`), name the package to the orchestrator, who asks the user; install none on your own
 - Raw data archived (or, for personal data: pseudonymization key). The key re-identifies participants: it belongs outside the project, never in a folder that is committed (`.gitignore` keeps only `data/raw/` and `data/processed/` out of Git)
 
@@ -155,7 +157,7 @@ For tables / figures from the literature: source-verifier confirms that values w
 ```markdown
 ## Table/Figure [#]: [title]
 
-**File path:** workspace/data/outputs/tab_[#].csv or fig_[#].png, each with its .md (the form the chapter takes)
+**File path:** workspace/data/outputs/tab_[#].csv or fig_[#].png, each with its .md (the form the chapter takes); long-form: 05_Empirical/data/outputs/, here and in the next two lines
 **Analysis script:** workspace/data/scripts/[script].py or .R (lines X-Y)
 **Raw data basis:** workspace/data/raw/[file].csv
 **Source in text:** Ch. [X], Section [Y]
