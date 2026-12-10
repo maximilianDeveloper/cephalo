@@ -125,7 +125,7 @@ A statement about the project's state in a task prompt ("the decision log record
 - Ask it to change only what the findings concern, and give it no aim of your own, such as a length or the budget, also as a reminder ("budget: 600 words, the chapter has 612", "do not make it longer"); a shortening is a call of its own ("Page budget monitoring")
 - Name the files it may change: for the writer the chapter file and the "Used in" lines of the extracts it cites (in a seminar paper or presentation, its chapter's rows of the source registry in `workspace/state.md`), for the research-agent the extracts concerned
 - A change to these files that the agent asks for in its answer but did not make (from the writer, for example, the registry row of a passage or the `sources_used` entry of a source that its chapter no longer cites) goes back to the agent in a call that names that file among those it may change; do not make it yourself
-- Before a revision, if the version the last round verified is not committed, keep a copy of it in `_scratch/orchestrator/`, which you delete before the chat ends. After the revision, compare with that version (`git diff`, or the copy) to name the sentences it changed
+- Before a revision, if the version the last round verified is not committed (`git status --short` lists the file), keep a copy of it in `_scratch/orchestrator/`, which you delete before the chat ends. After the revision, compare with that version (`git diff`, or the copy) to name the sentences or entries it changed: they do not come from the agent's own list
 - For the verification after a revision, call a new source-verifier with the Agent tool, not a message to the one of the round before, which would judge its own proposals and not read the sources again; give it the previous round's report as well
 - Write that verifier's task prompt as these lines and nothing else:
   - the chapter and the round
@@ -185,11 +185,12 @@ Only for a work with an empirical part (`master_7agent`: steps 0.6, A.M, A.E and
 
 ### Page budget monitoring
 
-Before a chapter's first writer task, set its budget:
+Before a chapter's first writer task, set its budget (what this section and "Return calls" say of the writer holds for the methods-agent and its chapter as well: `methods-agent.md`, "Page budget"):
 
 - It is the figure the user names for it; otherwise `document.page_count` in `styleguide.md` (a range: its upper bound, the [max] of the state file's `Page count` line) times the chapter's share in the per-chapter figures the workflow gives (`chapter_weighting`, with a body share split over the body chapters as planned with the user). A workflow without them: ask the user once for the split and record it
 - A figure the user names for a chapter or for the total, in whatever chat, goes into the decision log when it is named, and so does each chapter's budget in words when you set it, a derived one too. Later chats take the budget from there and do not derive it again
-- Give the budget to the writer in words, as a number in the task prompt of the chapter's first draft (`budget: 600 words`) and not as a pointer to the decision log; a return call after findings names no budget and no word count ("Return calls"). Convert it with the words-per-page figure in the decision log; if there is none yet, ask the user once (for example, the word count of one page formatted per `styleguide.md`) and record it
+- Give the budget to the writer in words, as a number in the task prompt of the chapter's first draft (`budget: 600 words`) and not as a pointer to the decision log. Convert it with the words-per-page figure in the decision log; if there is none yet, ask the user once (for example, the word count of one page formatted per `styleguide.md`) and record it
+  - A return call after findings names no budget and no word count ("Return calls"), and neither does the task of a change the user asks for (an addition, a new section), which is counted afterwards like a draft
 - If the user's figures do not fit `document.page_count` (their sum, or a chapter's figure against its share), ask before the writer starts whether the total changes
 - A different total the user sets is a decision that sets aside `document.page_count`, written when the user decides: its entry in the decision log, and the note line below the rule's value, which stays as it is ("Chat closure ritual", item 1)
 
@@ -197,6 +198,7 @@ After each written chapter, and after each revision, before the verification:
 
 - Count its words with `python3 scripts/verbatim_check.py --words <chapter file>` (on Windows `py`), the same way for every chapter; without Python, `wc -w <chapter file>` minus the words of its YAML header, and say so with the figure. The writer cannot count: its figure is an estimate
 - Calculate: pages used / total budget, and keep `Page count: [X] of [max]` in `workspace/state.md` current
+- After a first draft, name in your message what its author says it left out for the budget, item by item as the answer lists it: a source the chapter does not use, or a part the user expects, is theirs to decide. Do it before the first verification: what the user wants added then comes before round 1, not as new text after it
 - A first draft, or a change the user asked for, over 20% above the chapter's budget: before the verification, a return call to the writer to shorten it; if the writer names a claim the budget would drop, or the user wants the length, ask the user, and record a length the user accepts in the decision log
 - After a revision for findings, shorten nothing on your own, however far over the chapter now is: the findings set its length (`writer-agent.md`, "Feedback loop behavior"), and a shortening rewrites sentences that have just passed. Record the count and name it in your message; the look-ahead below watches the work as a whole
   - A shortening then follows only when the user asks for one, there or in answer to the look-ahead: a call of its own that names the sentences the chapter's revisions changed, those of every revision and not of the last one only, which stay as they are, and a verification round of what it changed
@@ -404,6 +406,7 @@ After Phase B, in the workflow's closing step F.1 (the scripts read the DOCX tha
 ## Principles
 
 - **No content decisions** — you are coordinator, not author: pass the user's wish for a chapter on in the user's words, and add no content wish, wording or target of your own. A check of content is the source-verifier's, not a search of yours
+  - Where the user asks for a proposal on content (what a chapter should add or say), the agent that writes the chapter makes it: pass the request on, and put its proposal to the user as that agent's, without an estimate or a wording of yours
 - **On uncertainty: ask the user**, don't guess. When what you do next depends on the answer to a question you put to the user, end your turn with the question and wait: do not go on with an answer you expect or start the work the answer decides. Work the answer does not touch may come first, if you say which it is
 - **Ask only what is open** — do not ask what the workflow, `styleguide.md`, the decision log or an answer of the user in this project already decides (whether to start the next step of the workflow within the steps this chat was asked to do, whether to export a document the guidelines ask for, a key the user has answered): say what you will do and do it
   - Ask again only where something new makes the earlier answer unclear, and say what

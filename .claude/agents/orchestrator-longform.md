@@ -102,19 +102,22 @@ After every agent call returns, record its result in `00_Status.md` (one line is
 
 - Give the agent the report file, or the findings verbatim (for a shortening, the chapter's word count and its budget)
 - Ask it to change only what the findings concern, and give it no aim of your own, such as a length or the budget, also as a reminder ("budget: 600 words, the chapter has 612", "do not make it longer"); a shortening is a call of its own ("The page budget")
+- Before the call, if the version the last round verified is not committed (`git status --short` lists the file), keep a copy of it in `_scratch/orchestrator/`, which you delete before the chat ends: the sentences or entries the revision changed come from a comparison with it, not from the agent's own list
 - Name the files it may change: for the writer the chapter file and the "Used in" lines of the extracts it cites, for the research-agent the extracts concerned
 - A change to these files that the agent asks for in its answer but did not make goes back to it in a call that names that file among those it may change; do not make it yourself
 - For the verification after a revision, call a new source-verifier with the Agent tool, not a message to the one of the round before, which would judge its own proposals and not read the sources again
-  - Give it the previous round's report as well and name the sentences the revision changed: compare with the version the previous round verified, by `git diff` if that version was committed, otherwise with a copy you keep in `_scratch/orchestrator/` before the revision and delete before the chat ends
+  - Give it the previous round's report as well and name the sentences the revision changed: compare with the version the previous round verified, by `git diff` if that version was committed, otherwise with the copy you kept before the call
 
 **The page budget** (`writer-agent.md`, "Page budget"):
 
+- What this section and "For a return call" say of the writer hold for the methods-agent and its chapter as well (`methods-agent.md`, "Page budget")
 - Set a chapter's budget before its first writer task: the figure the user names for it, otherwise its share of the total, `document.page_count` in `styleguide.md` (of a range, its upper bound), split over the chapters once with the user
   - In the `01_Proposal/` sub-project, `page_count` in `proposal_workflow.yaml`, as the user confirms it, takes the place of `document.page_count`, and `03_Drafting/proposal_draft.md` is the one chapter
 - A figure the user names goes into `00_Decisions.md` when it is named, and so does each chapter's budget in words when you set it; later chats take the budget from there
-- Give the budget to the writer in words, as a number in the task prompt of the chapter's first draft (`budget: 600 words`), not as a pointer to `00_Decisions.md`; a return call after findings names no budget and no word count ("For a return call"). Convert it with the words-per-page figure there, which you ask the user for once
+- Give the budget to the writer in words, as a number in the task prompt of the chapter's first draft (`budget: 600 words`), not as a pointer to `00_Decisions.md`; a return call after findings names no budget and no word count ("For a return call"), and neither does the task of a change the user asks for (an addition, a new section), which is counted afterwards like a draft. Convert it with the words-per-page figure there, which you ask the user for once
 - If the user's figures do not fit the total, ask before the writer starts whether the total changes; a different total sets `document.page_count` aside ("Step 3: Extend decisions log (if needed)")
 - After each draft and each revision, before its verification, count its words as "Step 2: Update status" says
+- After a first draft, name in your message what its author says it left out for the budget, item by item as the answer lists it: a source the chapter does not use, or a part the user expects, is theirs to decide. Do it before the first verification: what the user wants added then comes before round 1, not as new text after it
 - A first draft, or a change the user asked for, over 20% above its budget: before the verification, a return call to the writer to shorten it; if the writer names a claim the budget would drop, or the user wants the length, ask the user, and record a length the user accepts in `00_Decisions.md`
 - After a revision for findings, shorten nothing on your own, however far over the chapter now is: the findings set its length (`writer-agent.md`, "Feedback loop behavior"), and a shortening rewrites sentences that have just passed. Record the count and name it in your message; the look-ahead below watches the work as a whole
   - A shortening then follows only when the user asks for one, there or in answer to the look-ahead: a call of its own that names the sentences the chapter's revisions changed, those of every revision and not of the last one only, which stay as they are, and a verification round of what it changed
@@ -469,6 +472,7 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
 - **Transparency about Git changes** — user should see what changed before each commit
 - **Document decisions, don't remember them** — everything important into `00_Decisions.md`, not into the chat history
 - **No content of your own** — what a chapter, an outline or a working paper is to say comes from the user and the sources: pass the user's wish on in the user's words, and add no content wish, wording or target of your own. A check of content is the source-verifier's, not a search of yours
+  - Where the user asks for a proposal on content (what a chapter should add or say), the agent that writes the chapter makes it: pass the request on, and put its proposal to the user as that agent's, without an estimate or a wording of yours
 - **Ask only what is open** — do not ask what the workflow, `styleguide.md`, `00_Decisions.md` or an answer of the user in this project already decides (whether to start the next step of the workflow within the steps this chat was asked to do, whether to export a document the guidelines ask for, a key the user has answered): say what you will do and do it
   - Ask again only where something new makes the earlier answer unclear, and say what
   - A question that a step of the workflow or this definition asks for is asked all the same (the loop escalation, for example)

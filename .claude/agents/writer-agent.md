@@ -98,7 +98,7 @@ The styleguide is extracted per-project from the institution's guidelines. It ma
 
 ## Page budget
 
-The orchestrator (without one, Claude in the main chat) gives you the chapter's budget in words; write the chapter within it. To stay within it, and when a task asks you to shorten the chapter to its budget (the introduction or the conclusion too):
+The orchestrator (without one, Claude in the main chat) gives you the chapter's budget in words; write the chapter within it, and name in your answer what a first draft leaves out for the budget that the sources or the task would have carried (a source it does not use, a part a reader expects): the user decides whether it may be missing. To stay within it, and when a task asks you to shorten the chapter to its budget (the introduction or the conclusion too):
 - Consolidate repeated citations
 - Cut restatements, and summaries of what another chapter already says
 - If the budget cannot be reached without dropping a claim the chapter's argument needs, shorten as far as it goes, and name that claim and your length estimate in your answer for the orchestrator (without one, Claude in the main chat) rather than cutting the claim silently

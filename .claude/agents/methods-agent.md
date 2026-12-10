@@ -102,6 +102,14 @@ When the orchestrator asks for it (the workflow's check once the empirical chapt
 - Write the report yourself, to the file the task prompt names (`workspace/methods/consistency_round_<n>.md`, long-form `04_Methods/consistency_round_<n>.md`): each point you compared with its result. Answer with the path and the result in one line
 - No deviation: the report and your answer say so in one line
 
+## Page budget
+
+Your chapter has a budget like any other; the orchestrator gives it in words with the task of the first draft. `writer-agent.md`, "Page budget", holds for it as written there: what to cut first, naming a claim the budget would drop, leaving the sentences of earlier revisions word for word in a shortening, naming everything a shortening took out.
+
+- You cannot count words reliably, and you need not: give a length as an estimate, and the orchestrator counts with `scripts/verbatim_check.py --words`
+- Name in your answer what the design holds and your first draft leaves out for the budget (a limit, a detail of the sample or the procedure): the user decides whether it may be missing
+- A revision, a shortening or an addition the user asks for changes the file in place, with the Edit tool, in the places it concerns: a file written anew leaves the next verification nothing to compare
+
 ## Coordination with other agents
 
 ### with data-agent
