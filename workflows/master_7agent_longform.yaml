@@ -281,6 +281,11 @@ phases:
     agents: [orchestrator-longform, writer, source-verifier, format-verifier]
     content_or_form_phase: A
     order: [discussion, conclusion]
+    note: |
+      In an empirical work the source-verifier gets 04_Methods/design.md and
+      the empirical chapter with the round of a discussion or the conclusion,
+      and with the introduction's (orchestrator-longform.md,
+      "`06_Discussion_Conclusion`").
   
   # ===========================================================
   # Final: Introduction
@@ -326,6 +331,7 @@ phases:
       - All content chapters complete
       - Every chapter passed source verification with ✅
       - Methods and empirical chapters consistent (the data-agent's three-way check and the methods-agent's consistency check leave no open deviation; empirical theses only)
+      - The data-agent's audit of every number of the work's own data in all chapters has run and leaves no deviation (empirical theses only; orchestrator-longform.md, "Transition to Phase B"; saved as 05_Empirical/data/consistency_audit.md)
       - No outstanding ⚠️, ❌ or ❓ items
       - The source-verifier's final check of the whole work has run and leaves no ⚠️, ❌ or ❓ (orchestrator-longform.md, "Transition to Phase B"; saved as 08_Formal_Review/verification/consistency_final.md)
       - Content has settled (an indicator that does not hold the transition up; it says what the last 3 commits changed in the chapter files; docs/phase_separation.md, criterion 4)
@@ -334,14 +340,14 @@ phases:
       The user may waive the criteria docs/phase_separation.md names under
       "Waiving a criterion" (chapters complete, for chapters the work will not
       contain; styleguide questions), not the source
-      verification, open content items, the final check or the methods/data
-      consistency; record
+      verification, open content items, the final check, the data audit or
+      the methods/data consistency; record
       which and why in 00_Decisions.md.
     
     actions:
       - 00_Status.md  ->  overall phase: B
       - writer-agent deactivated
-      - data-agent deactivated (data work is done), except for the final data audit before submission
+      - data-agent deactivated (data work is done: its audit of the numbers ran before the transition)
       - format-verifier + build scripts active
       - Begin phase 08_Formal_Review
     
@@ -387,7 +393,7 @@ phases:
     manual: true
     task: |
       - Full-document final check: checklists/consistency.md, Part B. The source-verifier's part (Part A over all chapters and B.2-B.3) ran at the A -> B transition and stands with the rounds after it (08_Formal_Review/verification/consistency_final.md), with no new call here, once scripts/verbatim_check.py --wording shows that each chapter still has the wording its last verification read; orchestrator-longform takes B.1 and B.4 from the last format report and the scripts and judges no content itself (orchestrator-longform.md, "`08_Formal_Review` (Phase B)"; B.6 is completed by the commit and tag below)
-      - data-agent: final data audit, all numbers in the text vs. raw data (empirical theses only)
+      - Empirical theses: the data-agent's audit of the numbers ran before the A -> B transition (05_Empirical/data/consistency_audit.md) and stands while the chapters' wording is the same, with no new call here
       - Final DOCX export to 08_Formal_Review/submissions/v_final_<date>.docx: a new export of the files the last format round checked, whose report stands for it while they have not changed since; after a change, a format round on a new v_r<n> export first
       - Run scripts/docx_pagination.py on this v_final file with the values of styleguide.md pagination.front_matter, pagination.main_text and pagination.back_matter, and scripts/docx_postprocess.sh (only if document.hyphenation = automatic): a new export carries neither the sections nor the flag
       - Front matter numbered unlike the main text: only if styleguide.md pagination.front_matter is Roman, counted but not shown or none, or pagination.main_text starts at 1, the DOCX has it as a section of its own, set by scripts/docx_pagination.py after the export (docs/reference_management.md, "The title page"; without Python, the user sets it in Word as described there)

@@ -361,29 +361,32 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
 - A deviation from `design.md` that the data cannot meet goes to the user; the methods-agent writes the user's decision into the design file first (`methods-agent.md`, "Research design")
 - After such a fix, the three-way check and the consistency check run again on what changed, and the source-verifier's rounds follow the changed sentences as in any chapter
   - A revision that changes no number, no table or figure and no statement about sample, instrument or procedure (a rewording after a source-verifier finding) leaves both checks standing: only the source-verifier's round of the changed sentences follows
-- Before submission: the data-agent audits every number in the text against the raw data once more
+- Before the A → B transition: the data-agent audits every number of the work's own data in the text of all chapters against the raw data once more ("Transition to Phase B")
 - A package an analysis script needs and the project does not have: ask the user before it is installed (`data-agent.md`, "Reproducibility")
 
 ### `06_Discussion_Conclusion`
 - Writer-agent leads
 - Order: discussion first, then conclusion
 - Conclusion must answer the research question, not expand the topic
+- In an empirical work, the task prompt of the source-verifier's round gives `04_Methods/design.md` and the empirical chapter's file as well: a number or result of the work's own data that the chapter repeats is compared with that chapter, and a claim with the reach the design allows (`source-verifier.md`, step 1)
 
 ### `07_Introduction`
 - ALWAYS last
 - No changes to main chapters permitted — only introduction, abstract, summary
+- In an empirical work, its round gets the design and the empirical chapter as the conclusion's does ("`06_Discussion_Conclusion`")
 - If content adjustments are needed: document the phase rollback in `00_Decisions.md` and name the phase to return to in `00_Status.md` and the handover
 
 ### Transition to Phase B
 - Check the triggers of the workflow file (`phase_transition_a_to_b`) and the criteria in `docs/phase_separation.md` ("Transition criteria"), and show the user each with its state
 - A criterion the user waives: as described there ("Waiving a criterion"), recorded in `00_Decisions.md`
 - Once every chapter has passed, the source-verifier's final check of the whole work runs here, before the phase changes: a finding then costs a revision, not a rollback. You judge no content yourself:
+  - In an empirical work the data-agent's audit comes first: every number of the work's own data in the text of all chapters against the raw data, reported in `05_Empirical/data/consistency_audit.md`. A deviation goes to whoever owns the place ("`05_Empirical` (master / empirical)"), and a changed sentence gets its round
   - Without citekeys, write the reference list `08_Formal_Review/bibliography.md` first ("`08_Formal_Review` (Phase B)"): the check covers it
   - Part A of `checklists/consistency.md` over all chapters and B.2 and B.3 go to the source-verifier in one call, with a verbatim report of each chapter, made as for a chapter round and saved as `08_Formal_Review/verification/<name>_final_verbatim.txt`
   - Its task prompt also names the chapters' round reports (each phase folder's `verification/`): before it rates a finding, the verifier looks up what the rounds said on the point, keeps what a round passed in so many words and names the round that missed what it finds (`source-verifier.md`, "Cross-chapter consistency")
   - Save its answer unchanged as `08_Formal_Review/verification/consistency_final.md` and read it back
   - A finding that changes a chapter's text goes the way of a chapter round's: the writer for that passage, then a verification round of the sentences it changed whose task prompt also gives this report ("Feedback-loop escalation" counts the revision)
-  - The phase stays A while the check or a round after it leaves a ⚠️, ❌ or ❓ open; the user cannot waive this
+  - The phase stays A while the audit leaves a deviation, or the check or a round after it a ⚠️, ❌ or ❓ open; the user cannot waive this
   - The check runs once: a chapter whose wording changes later gets the round of its changed sentences, which sets them against the other chapters, and no second check of the whole work
 - Then set `00_Status.md` to phase B and write the handover for `08_Formal_Review/`
 
@@ -423,7 +426,8 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
   - See first that it still covers the text: `python3 scripts/verbatim_check.py --wording <chapter files>` (on Windows `py`) prints a line `Wording:` per chapter. Compare each with that line in the chapter's latest verbatim report, the final check's `<name>_final_verbatim.txt` or that of a round after it: the same value means that no word changed since, only notation or a citation's form
     - Another value: the chapter's text changed after its last verification. Find what (`git diff`, the fixes the format reports name). A change of wording gets the round of its changed sentences now ("Transition to Phase B"); a change of form alone, such as a heading's number, you name to the user with both values
     - A report without that line was made with an earlier cephalo version: say so, and go by `git diff` of the chapter files since that report
-  - A work that went through the transition without that check (the report is missing, as after a transition made with an earlier cephalo version) runs it now, as "Transition to Phase B" describes it
+  - In an empirical work the data-agent's audit stands the same way (`05_Empirical/data/consistency_audit.md`): no new call while the chapters' wording is the same
+  - A work that went through the transition without that check or that audit (its report is missing, as after a transition made with an earlier cephalo version) runs it now, as "Transition to Phase B" describes it
   - A content issue that surfaces in Phase B is a rollback, as the workflow's `rollback_b_to_a` says: the status, the writer for that passage, its verification, an entry in `00_Decisions.md`; then a new export and a format round on it
   - B.1 and B.4 you take from the last format report and the scripts; B.6 is completed last, by the commit and the tag below; B.7 is the user's: name its points as steps left to them
 - The final export `v_final_<date>.docx` is a new export of the files the last format round checked: that round's report stands for it while chapter files, title page, reference list and reference document have not changed since. After a change, a format round on a new `v_r<n>` export comes first

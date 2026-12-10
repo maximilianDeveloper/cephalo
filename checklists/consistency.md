@@ -38,6 +38,7 @@ To be performed by source-verifier after every second chapter and after the last
 - [ ] No contradictory statements between chapters?
   - Typical error: Ch. 2 defines X as Y; Ch. 5 treats X as Z
 - [ ] Abbreviations introduced at first occurrence?
+- [ ] In an empirical work: what a chapter says about the study (sample, instrument, procedure), and a number of the work's own data it repeats, agree with the methods chapter and the empirical chapter?
 
 ### A.5 Edition consistency (for referenced books)
 
@@ -51,7 +52,7 @@ To be performed by source-verifier after every second chapter and after the last
 
 ## Part B: Full-document final check (before submission)
 
-In two steps. The source-verifier's part comes first: Part A over all chapters and B.2-B.3, on the chapter files and the reference list, in one call whose answer is saved as `consistency_final.md` beside the verification reports. In a thesis it runs before the A → B transition, once every chapter has passed (introduction, written last): a finding then costs a revision, not a rollback out of the formatting phase. A seminar paper (`seminar_2agent`) has no formatting phase: there it comes before the export, in its closing step F.1. The rest is performed on the exported document, after the formatting phase: in the flat workflows the closing step F.1, in the long-form workflows the submission step. There B.2 and B.3 stand as the source-verifier's check and the rounds after it rated them, once `scripts/verbatim_check.py --wording` shows that each chapter still has the wording they read; B.1 and B.4 come from the format rounds, B.7 from the user.
+In two steps. The source-verifier's part comes first: Part A over all chapters and B.2-B.3, on the chapter files and the reference list, in one call whose answer is saved as `consistency_final.md` beside the verification reports. In a thesis it runs before the A → B transition, once every chapter has passed (introduction, written last): a finding then costs a revision, not a rollback out of the formatting phase. In an empirical work the data-agent's audit of every number of the work's own data in all chapters comes before it, for the same reason. A seminar paper (`seminar_2agent`) has no formatting phase: there it comes before the export, in its closing step F.1. The rest is performed on the exported document, after the formatting phase: in the flat workflows the closing step F.1, in the long-form workflows the submission step. There B.2 and B.3 stand as the source-verifier's check and the rounds after it rated them, once `scripts/verbatim_check.py --wording` shows that each chapter still has the wording they read; B.1 and B.4 come from the format rounds, B.7 from the user.
 
 ### B.1 Indexes
 
@@ -78,6 +79,7 @@ In two steps. The source-verifier's part comes first: Part A over all chapters a
 
 - [ ] **Conclusion answers the research question** — does not evade, does not expand the topic
 - [ ] Core claims in the conclusion are covered by the body (no new, unsupported assertions)
+- [ ] In an empirical work: a number or result of the work's own data that the conclusion repeats is the empirical chapter's (value, base, group), and no claim reaches further than the limits the methods chapter names
 - [ ] **No self-plagiarism** between introduction and conclusion
 
 ### B.4 Formal compliance

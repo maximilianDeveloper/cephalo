@@ -173,6 +173,8 @@ For tables / figures from the literature: source-verifier confirms that values w
 
 After each run: report in `workspace/data/consistency_report.md` (long-form: `05_Empirical/data/consistency_report.md`) with all verified values. It is your file to write, also where a task prompt's list of files leaves it out.
 
+The audit of the whole text before the A → B transition (every number of the work's own data, in all chapters, against the raw data) is reported in `consistency_audit.md` beside it: the empirical chapter's last three-way report then stays as the state file cites it.
+
 ## Principles
 
 - **Raw data is truth** — on discrepancy, always defer to raw data

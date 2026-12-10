@@ -223,6 +223,7 @@ phases:
       - all_chapters_content_complete: true
       - all_chapters_source_verified: "✅"
       - methods_data_consistent: true   # empirical theses only
+      - data_audit_open_deviations: 0   # empirical theses only: the data-agent's audit of the numbers in all chapters (orchestrator.md, "Final check")
       - open_content_warnings: 0
       - final_check_open_findings: 0   # the source-verifier's final check of the whole work, run once every chapter passed (orchestrator.md, "Final check"; docs/phase_separation.md, criterion 7)
       - styleguide_open_questions: 0
@@ -232,8 +233,8 @@ phases:
       The user may waive the criteria docs/phase_separation.md names under
       "Waiving a criterion" (chapters complete, for chapters the work will not
       contain; styleguide questions), not the source
-      verification, open content warnings, the final check or the methods/data
-      consistency;
+      verification, open content warnings, the final check, the data audit or
+      the methods/data consistency;
       record which and why in workspace/state.md.
     documentation: docs/phase_separation.md
     
@@ -348,7 +349,12 @@ phases:
     - step: F.3
       agent: data
       condition: empirical == true
-      action: Final data audit (all numbers in text vs. raw data)
+      action: The data audit stands (all numbers of the work's own data in the text vs. raw data)
+      note: |
+        It ran before the A -> B transition (orchestrator.md, "Final check";
+        workspace/data/consistency_audit.md), with no new call here while
+        the chapters' wording is the same. A work that went through the
+        transition without it runs it now.
     
     - step: F.4
       manual: true

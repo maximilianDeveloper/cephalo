@@ -180,7 +180,8 @@ Only for a work with an empirical part (`master_7agent`: steps 0.6, A.M, A.E and
 - After such a fix, the three-way check and the consistency check run again on what changed, and the source-verifier's rounds follow the changed sentences as in any chapter; "Feedback loop control" counts these revisions like any other
   - A revision that changes no number, no table or figure and no statement about sample, instrument or procedure (a rewording after a source-verifier finding) leaves both checks standing: only the source-verifier's round of the changed sentences follows
 - A package an analysis script needs and the project does not have: ask the user before it is installed (`data-agent.md`, "Reproducibility")
-- **Step F.3:** the data-agent audits every number in the text against the raw data once more
+- The round of a discussion, the conclusion or the introduction of such a work: its task prompt gives `workspace/methods/design.md` and the empirical chapter's file as well. A number or result of the work's own data that the chapter repeats is compared with that chapter, and a claim with the reach the design allows (`source-verifier.md`, step 1)
+- **Before the A → B transition:** the data-agent audits every number of the work's own data in the text of all chapters against the raw data once more ("Final check"); the workflow's step F.3 then finds it done
 
 ### Page budget monitoring
 
@@ -216,7 +217,7 @@ After each written chapter, and after each revision, before the verification:
 - The number of sources lies within the workflow's `sources_min`–`sources_max` (if not, tell the user; it does not block)
 - Content has settled: an indicator that does not hold the transition up. Say what the last 3 commits changed in the chapter files; where they still wrote the chapters, as in a work written straight through, say so and ask only whether more content work is planned
 - No open `❓` items left in `styleguide.md`
-- An empirical work: methods and data consistent, that is, the last three-way check and the last consistency check of methods and results leave no open deviation ("Empirical works: methods and data"); the user cannot waive this one
+- An empirical work: methods and data consistent, that is, the last three-way check and the last consistency check of methods and results leave no open deviation ("Empirical works: methods and data"), and neither does the data-agent's audit of the numbers in all chapters ("Final check"); the user cannot waive this one
 - A criterion the user waives (all chapters complete, for chapters the work will not contain; styleguide questions): as `docs/phase_separation.md` describes ("Waiving a criterion"), recorded in the decision log of `workspace/state.md`
 
 **Action on transition:**
@@ -332,12 +333,13 @@ At the end of every chat, regardless of what was done:
 `checklists/consistency.md`, Part B, in two steps. You judge no content yourself.
 
 Before the A → B transition, once every chapter has passed (the introduction is written last), the source-verifier's final check of the whole work: a finding then costs a revision, not a rollback.
+- In an empirical work the data-agent's audit comes first: every number of the work's own data in the text of all chapters against the raw data, reported in `workspace/data/consistency_audit.md`. A deviation goes to whoever owns the place ("Empirical works: methods and data"), and a changed sentence gets its round
 - Without citekeys, write the reference list `workspace/output/bibliography.md` first (`docs/reference_management.md`, "The reference list"): the check covers it
 - Part A over all chapters and B.2 and B.3 go to the source-verifier in one call, with a verbatim report of each chapter, made as for a chapter round and saved as `<name>_final_verbatim.txt` beside the others
 - Its task prompt also names the folder of the chapters' round reports: before it rates a finding, the verifier looks up what the rounds said on the point, keeps what a round passed in so many words and names the round that missed what it finds (`source-verifier.md`, "Cross-chapter consistency")
 - Save its answer unchanged as `workspace/output/verification/consistency_final.md` and read it back ("Steps 1..N: Chapter assignment")
 - A finding that changes a chapter's text goes the way of a chapter round's: the writer for that passage, then a verification round of the sentences it changed whose task prompt also gives this report ("Feedback loop control" counts the revision)
-- The phase stays A while the check or a round after it leaves a ⚠️, ❌ or ❓ open
+- The phase stays A while the audit leaves a deviation, or the check or a round after it a ⚠️, ❌ or ❓ open
 - The check runs once: a chapter whose wording changes later gets the round of its changed sentences, which sets them against the other chapters, and no second check of the whole work
 
 After Phase B, in the workflow's closing step F.1 (the scripts read the DOCX that Phase B exports):
@@ -345,7 +347,8 @@ After Phase B, in the workflow's closing step F.1 (the scripts read the DOCX tha
 - See first that it still covers the text: `python3 scripts/verbatim_check.py --wording <chapter files>` (on Windows `py`) prints a line `Wording:` per chapter. Compare each with that line in the chapter's latest verbatim report, the final check's `<name>_final_verbatim.txt` or that of a round after it: the same value means that no word changed since, only notation or a citation's form
   - Another value: the chapter's text changed after its last verification. Find what (`git diff`, the fixes the format reports name). A change of wording gets the round of its changed sentences now, as above for a later change; a change of form alone, such as a heading's number, you name to the user with both values
   - A report without that line was made with an earlier cephalo version: say so, and go by `git diff` of the chapter files since that report
-- A work that went through the transition without that check (the report is missing, as after a transition made with an earlier cephalo version) runs it now
+- In an empirical work the data-agent's audit stands the same way (`workspace/data/consistency_audit.md`): no new call while the chapters' wording is the same
+- A work that went through the transition without that check or that audit (its report is missing, as after a transition made with an earlier cephalo version) runs it now
 - A content issue that surfaces in Phase B is a rollback, as the workflow's `rollback_b_to_a` says: the phase in `workspace/state.md`, the writer for that passage, its verification, an entry in the decision log; then a new export and a format round on it ("Feedback loop control" counts the revision)
 - B.1 and B.4 you take from the last format report and the scripts; B.7 is the user's: name its points as steps left to them
 - The last format round's report is the final one while the export has not changed since; a new round follows only a new export, after a fix this step prompted
