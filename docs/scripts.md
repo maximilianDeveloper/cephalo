@@ -57,7 +57,7 @@ py -m pip install -r requirements.txt
 
 **Shell scripts on Windows:** the two `.sh` scripts run under Git Bash (included with Git for Windows). If Git Bash is not installed, download Git for Windows and select the "Use Git Bash" option during installation. PowerShell alone cannot run `.sh` files directly.
 
-**Note on `zip` on Windows:** Git Bash ships with `unzip` but NOT with `zip`. This is no longer a problem: `docx_postprocess.sh` only needs `unzip` plus Python 3 (`python3`, `python` or `py` on PATH) — re-zipping is done with Python's `zipfile` module, so `zip` itself is never invoked.
+**Note on `zip` and `unzip` on Windows:** Git Bash ships without `zip`, and newer versions may lack `unzip` too. `docx_postprocess.sh` needs neither: it unpacks and re-zips with Python's `zipfile` module and only needs Python 3 (`python3`, `python` or `py` on PATH).
 
 ---
 
