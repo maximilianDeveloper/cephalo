@@ -139,21 +139,6 @@ pandoc workspace/output/document.docx --to plain --wrap=none | \
 
 ---
 
-## Fallback values (only if styleguide.md is incomplete)
+## Missing values
 
-**Relationship to the "do not guess" rule.** The format-verifier is instructed to flag missing rules with ❓ rather than guess. That rule is about **terminology and citation semantics** the agent might hallucinate from training data. The fallbacks below are a different category: pre-declared, documented conventional defaults used only for **typographic minima** when the styleguide is silent AND no guideline document exists to extract from. Using a fallback is not guessing — it is following a transparently documented default and reporting its use.
-
-In practice: if the user has *any* guideline document, the style-resolver extracts from it and these fallbacks do not apply. The fallbacks exist for the edge case of a user with no institutional rules at all who still needs a sensible starting point. The format-verifier explicitly reports "fallback used, please verify" when any of these are applied. The list below is one illustrative, institution-neutral starting point — not a recommendation tied to any particular school:
-
-- Body font: Arial 11pt
-- Footnote font: Arial 10pt
-- Line spacing: 1.5
-- Page margins: 2.00 cm on all sides
-- Body alignment: justified, with hyphenation
-- Headings: 16pt / 14pt / 11pt, all bold, left-aligned
-- Numbering: without trailing period (1 Introduction, not 1. Introduction)
-- Page numbers: title page (counted, invisible), front matter Roman, main text Arabic
-- Bibliography: left-aligned, hanging indent 1.27 cm
-- Access dates and page numbers for indirect citations: these are citation *semantics*, not typographic minima — leave them to `styleguide.md` and do not apply a default.
-
-**Important:** Fallback values are NOT a substitute for an extracted `styleguide.md`. They apply only where parts remain unclear and no institutional rule exists to extract.
+There are no fallback values: a rule `styleguide.md` lacks stays a ❓ and goes to the user, whether or not guidelines exist. A user whose institution has none adopts a published standard, which the style-resolver extracts (`README.md`, FAQ).

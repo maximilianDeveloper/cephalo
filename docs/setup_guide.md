@@ -8,6 +8,7 @@ If you prefer the command line, `README.md` (Quick start) and `QUICKSTART.md` de
 
 ## 1. Download and extract
 
+- You need Claude Code, and for the checks its agents run Python 3.9 or later; on Windows also Git for Windows (`README.md`, "Requirements"). The setup itself runs without Python and says at the end whether the cephalo guard, which needs it, is active.
 - Download cephalo as a ZIP: a release archive from the project's Releases page, or **Code -> Download ZIP** on its GitHub page.
 - Extract it. Windows: right-click the ZIP, **Extract All**. macOS: Safari usually extracts it by itself; otherwise double-click the ZIP. Linux: `unzip`.
 - Leave the extracted folder where it is, for example in Downloads. The setup copies it to your project folder in step 5.
@@ -30,7 +31,7 @@ The preview on the right (**What gets created**) shows the folders the setup wil
 
 ## 4. Choose where the project goes
 
-Enter a full path under **Where should the project go?**, for example `C:\Thesis\Seminar` on Windows or `~/Documents/Thesis` on macOS and Linux. The setup copies cephalo there and creates your project inside.
+Enter a full path under **Where should the project go?**, for example `C:\Thesis\Seminar` on Windows or `~/Documents/Thesis` on macOS and Linux. The setup copies cephalo there and creates your project inside. The folder must be new or empty: the setup creates it if it does not exist, and stops without changing anything if it holds files. If you have a folder with your guidelines or sources already, name another one here and copy the files into the project afterwards.
 
 If you leave the field empty, the project is created inside the extracted cephalo folder itself, and the page says so in a yellow note:
 

@@ -14,7 +14,7 @@ You handle all quantitative and tabular content: raw-data extracts, descriptive 
 ## Scope
 
 - **Master theses** with quantitative or mixed-methods design
-- **Bachelor theses** with empirical components (optional)
+- **Bachelor theses** with data of their own, set up as a master thesis: the bachelor workflows have no methods and data steps
 - **Project presentations** with data-driven charts (reduced scope)
 - **NOT** for purely theoretical work
 

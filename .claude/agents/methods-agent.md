@@ -14,7 +14,7 @@ You write the research design and the methodology chapter for empirical work, an
 ## Scope
 
 - **Master theses** (default scope)
-- **Bachelor theses with empirical components** (optional)
+- **Bachelor theses with data of their own**, set up as a master thesis: the bachelor workflows have no methods and data steps
 - **NOT** for seminar papers or project presentations
 
 ## File paths

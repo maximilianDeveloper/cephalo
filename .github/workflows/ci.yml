@@ -56,6 +56,9 @@ jobs:
           test ! -e .claude/settings.json
           test ! -e .claude/settings.local.json
 
+      - name: verbatim_check.py --wording (which changes of wording, citations and reference list its two lines show)
+        run: python -I .github/tests/test_fingerprints.py
+
       - name: Workflow YAML parse (all 8 must load)
         run: |
           python - <<'EOF'
@@ -248,6 +251,20 @@ jobs:
           test -d /tmp/ci_flat/workspace/sources/_guidelines
           test -f /tmp/ci_long/00_Status.md
           test -d /tmp/ci_multi/00_Shared_Materials/guidelines
+          # setup tries the guard with a test call and says whether it is active, or why not
+          grep -q 'cephalo guard: active' /tmp/ci_long.out
+          grep -q 'cephalo guard: active' /tmp/ci_multi.out
+          if grep -q 'inactive' /tmp/ci_long.out /tmp/ci_multi.out; then echo "the guard is called inactive"; exit 1; fi
+          N=$(mktemp -d); mkdir "$N/bin"
+          for t in /usr/bin/*; do case ${t##*/} in py | python*) ;; *) ln -s "$t" "$N/bin/" ;; esac; done
+          P=$(command -v pwsh)
+          PATH="$N/bin" bash setup.sh "Seminar paper" "Flat" full --target "$N/sh" </dev/null >"$N/sh.out"
+          PATH="$N/bin" "$P" -NoProfile -File ./setup.ps1 -WorkType "Seminar paper" -Structure Flat -Scaffolding full -Target "$N/ps" -NonInteractive >"$N/ps.out"
+          for f in "$N/sh.out" "$N/ps.out"; do
+            grep -q 'installed, but inactive (no working Python 3.9 or later was found)' "$f"
+            grep -q '3\. The cephalo guard is installed, but inactive' "$f"
+            grep -q '4\. Git commit' "$f"
+          done
           # The sub-projects read ../00_Shared_Materials/ directly: no shared/ link or copy,
           # and no note about old shared/ entries in a new project.
           for sub in 01_Proposal 02_Main_Work 03_Defense; do
@@ -300,9 +317,10 @@ jobs:
           rm -rf venv scripts/.venv scripts/__pycache__ .claude/worktrees .claude/settings.local.json cephalo-setup.sh "cephalo-setup (1).sh"
           # A non-empty target without prompts is refused and left untouched (CONTRIBUTING target test 3).
           mkdir /tmp/ci_nonempty && touch /tmp/ci_nonempty/existing.txt
-          set +e; bash setup.sh "Seminar paper" "Flat" full --target /tmp/ci_nonempty </dev/null >/dev/null 2>&1; code=$?; set -e
+          set +e; bash setup.sh "Seminar paper" "Flat" full --target /tmp/ci_nonempty </dev/null >/tmp/ci_nonempty.out 2>&1; code=$?; set -e
           test "$code" -eq 2
           test "$(ls -A /tmp/ci_nonempty)" = existing.txt
+          grep -q 'does not exist yet or is empty' /tmp/ci_nonempty.out
           # Folder metadata alone (a Finder .DS_Store) does not make a target non-empty.
           mkdir /tmp/ci_ds && touch /tmp/ci_ds/.DS_Store
           bash setup.sh "Seminar paper" "Flat" full --target /tmp/ci_ds </dev/null >/dev/null
@@ -1649,12 +1667,16 @@ jobs:
           printf '%s\n' '## 2 Basics' '' 'Trees cool a city (Smith 2020, S.\ 45). They also slow the wind (vgl. ebd., S.\ 47).' > "$V/w_b.md"
           printf '%s\n' '## 2 Basics' '' 'Trees cool a town (Smith 2020, S. 45). They also slow the wind (vgl. Smith 2020, S. 47).' > "$V/w_c.md"
           expect 0 python scripts/verbatim_check.py --wording "$V/w_a.md" "$V/w_b.md" "$V/w_c.md"
-          test "$(wc -l < "$V/out.txt")" -eq 3
-          WA=$(sed -n 1p "$V/out.txt" | cut -d' ' -f2); WB=$(sed -n 2p "$V/out.txt" | cut -d' ' -f2); WC=$(sed -n 3p "$V/out.txt" | cut -d' ' -f2)
+          # (two lines a file, Wording: and Citations:; more on the second in .github/tests/test_fingerprints.py)
+          test "$(wc -l < "$V/out.txt")" -eq 6
+          value() { grep "^$1: " "$V/out.txt" | sed -n "$2p" | cut -d' ' -f2; }
+          WA=$(value Wording 1); WB=$(value Wording 2); WC=$(value Wording 3); CA=$(value Citations 1)
           test "${#WA}" -eq 12; test "$WA" = "$WB"; test "$WA" != "$WC"
+          test "${#CA}" -eq 12; test "$CA" = "$(value Citations 2)"; test "$CA" = "$(value Citations 3)"
           # the report's header carries the same value
           expect 0 python scripts/verbatim_check.py "$V/w_a.md" "$V/compound_src.txt"
           grep -qF "  Wording: $WA (" "$V/out.txt"
+          grep -qF "  Citations: $CA (" "$V/out.txt"
           expect 2 python scripts/verbatim_check.py --wording
           expect 2 python scripts/verbatim_check.py --wording "$V/missing.md"
           # --terms: an extract's "Terms NOT in source" lists against the source text
@@ -2873,8 +2895,12 @@ jobs:
       - name: Non-interactive setup smoke (long-form)
         shell: powershell
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1 -WorkType "Bachelor thesis" -Structure "Long-form" -Scaffolding full -Target "$env:TEMP\ci_long" -NonInteractive
-          if ($LASTEXITCODE -ne 0) { Write-Host "expected exit 0, got $LASTEXITCODE"; exit 1 }
+          $out = powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1 -WorkType "Bachelor thesis" -Structure "Long-form" -Scaffolding full -Target "$env:TEMP\ci_long" -NonInteractive | Out-String
+          $code = $LASTEXITCODE
+          Write-Host $out
+          if ($code -ne 0) { Write-Host "expected exit 0, got $code"; exit 1 }
+          # setup tries the guard through Git Bash, as Claude Code runs it
+          if ($out -notmatch 'cephalo guard: active') { Write-Host "the guard is not reported as active"; exit 1 }
           if (-not (Test-Path "$env:TEMP\ci_long\00_Status.md")) { Write-Host "00_Status.md missing"; exit 1 }
 
       - name: Typo in -Structure fails fast without stray copy
@@ -3100,6 +3126,7 @@ jobs:
           "$SH" setup.sh "Seminar paper" "Flat" full --target /tmp/ci_flat </dev/null >/dev/null
           "$SH" setup.sh "Bachelor thesis" "Long-form" full --target /tmp/ci_long </dev/null >/dev/null
           "$SH" setup.sh "Master thesis" "Multi-project" full --target /tmp/ci_multi </dev/null >/tmp/ci_multi.out
+          grep -q 'cephalo guard: active' /tmp/ci_multi.out
           test -d /tmp/ci_flat/workspace/sources/_guidelines
           test -f /tmp/ci_long/00_Status.md
           test -f /tmp/ci_multi/02_Main_Work/05_Empirical/data/processed/.gitkeep
@@ -3296,6 +3323,9 @@ jobs:
         if: runner.os == 'macOS'
         run: python -I .github/tests/test_cephalo_guard.py -v 2>&1 | tee /tmp/ci_macfs.txt; grep -q '^OK' /tmp/ci_macfs.txt; if grep -Eq '[.]{3} skipped|[(]skipped=' /tmp/ci_macfs.txt; then echo 'a test was skipped'; exit 1; fi
 
+      - name: verbatim_check.py --wording (the same tests as on Ubuntu)
+        run: python -I .github/tests/test_fingerprints.py
+
       - name: cephalo guard hook command under this shell (a path with a space and an umlaut)
         run: |
           P="$RUNNER_TEMP/guard proj ü"; rm -rf "$P"; mkdir -p "$P/scripts" "$P/workspace"
@@ -3305,19 +3335,23 @@ jobs:
           slip() { python -c "import json, sys; print(json.dumps({'session_id': 'ci', 'hook_event_name': 'PreToolUse', 'tool_name': 'Bash', 'tool_input': {'command': 'echo x >> workspace/state.md'}, 'cwd': sys.argv[1]}))" "$1" > "$1.json"; }
           # what Claude Code receives is a deny and nothing else: no allow, no changed input
           denies() { python -c "import json, sys; o = json.load(sys.stdin); h = o.get('hookSpecificOutput', {}); assert set(o) == {'hookSpecificOutput'} and set(h) == {'hookEventName', 'permissionDecision', 'permissionDecisionReason'} and h['permissionDecision'] == 'deny' and h['hookEventName'] == 'PreToolUse' and 'cephalo guard S1' in h['permissionDecisionReason'], o"; }
-          # cephalo_guard.sh starts the guard with py on Windows, otherwise with python3, and without them not at all
-          if { [ "$RUNNER_OS" = Windows ] && command -v py >/dev/null; } || command -v python3 >/dev/null; then want=deny; else want=none; fi
-          echo "expected: $want"
+          # cephalo_guard.sh starts the guard with py -3 on Windows, python3 or python, one of which setup-python installs
           slip "$P"
           for shell in "$SH" sh; do
             out="$(CLAUDE_PROJECT_DIR="$P" "$shell" -c "$CMD" < "$P.json")"
             echo "$shell: ${out:0:120}"
-            if [ "$want" = deny ]; then
-              printf '%s\n' "$out" | denies
-            else
-              test -z "$out"
-            fi
+            printf '%s\n' "$out" | denies
           done
+          # Only python on the PATH, beside a placeholder like the Microsoft Store's: the guard still runs.
+          # Without any, the call passes with a note.
+          B="$RUNNER_TEMP/guard bin"; rm -rf "$B"; mkdir -p "$B/stub" "$B/none"
+          B=$(cd "$B" && pwd)   # on Windows without the drive's colon, which would split the PATH
+          printf '#!/bin/sh\necho "Python was not found" >&2\nexit 49\n' | tee "$B/stub/python3" "$B/stub/py" "$B/none/python3" "$B/none/python" > "$B/none/py"
+          printf '#!/bin/sh\nexec "%s" "$@"\n' "$(python -c 'import sys; print(sys.executable.replace(chr(92), "/"))')" > "$B/stub/python"
+          chmod +x "$B"/*/*
+          PATH="$B/stub:$PATH" CLAUDE_PROJECT_DIR="$P" sh -c "$CMD" < "$P.json" | denies
+          PATH="$B/none:$PATH" CLAUDE_PROJECT_DIR="$P" CEPHALO_GUARD_STATE_DIR="$B/state" sh -c "$CMD" < "$P.json" | grep -q 'no working Python.*nothing was checked'
+          test -z "$(PATH="$B/none:$PATH" CLAUDE_PROJECT_DIR="$P" CEPHALO_GUARD_STATE_DIR="$B/state" sh -c "$CMD" < "$P.json")"
           # Without the scripts the command passes silently.
           E="$RUNNER_TEMP/guard empty"; rm -rf "$E"; mkdir -p "$E"
           slip "$E"
@@ -3329,7 +3363,7 @@ jobs:
           cp scripts/cephalo_guard.py scripts/cephalo_guard.sh "$M/scripts/"
           slip "$M/02_Main_Work"
           out="$(CLAUDE_PROJECT_DIR="$M/02_Main_Work" "$SH" -c "$CMD" < "$M/02_Main_Work.json")"
-          if [ "$want" = deny ]; then printf '%s\n' "$out" | denies; else test -z "$out"; fi
+          printf '%s\n' "$out" | denies
           rm -r "$M/00_Shared_Materials"
           out="$(CLAUDE_PROJECT_DIR="$M/02_Main_Work" "$SH" -c "$CMD" < "$M/02_Main_Work.json")"
           test -z "$out"
@@ -3344,11 +3378,7 @@ jobs:
           for f in "$P/scripts/cephalo_guard.py" "$P\\scripts\\x.py"; do
             edit "$f"
             out="$(CLAUDE_PROJECT_DIR="$P" "$SH" -c "$CMD" < "$P.edit.json")"
-            if [ "$want" = deny ]; then
-              printf '%s\n' "$out" | python -c "import json, sys; o = json.load(sys.stdin); assert o['hookSpecificOutput']['permissionDecision'] == 'deny' and 'cephalo guard S5' in o['hookSpecificOutput']['permissionDecisionReason'], o"
-            else
-              test -z "$out"
-            fi
+            printf '%s\n' "$out" | python -c "import json, sys; o = json.load(sys.stdin); assert o['hookSpecificOutput']['permissionDecision'] == 'deny' and 'cephalo guard S5' in o['hookSpecificOutput']['permissionDecisionReason'], o"
           done
           # Time per call, for information (EPOCHREALTIME: bash 5): the fast path, and a call the guard checks.
           if [ -n "${EPOCHREALTIME:-}" ]; then

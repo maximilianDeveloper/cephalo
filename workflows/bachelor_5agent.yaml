@@ -283,7 +283,8 @@ phases:
         transition; its report, workspace/output/verification/
         consistency_final.md, stands with the rounds after it, and no new
         call follows here, once scripts/verbatim_check.py --wording shows
-        that each chapter still has the wording its last verification read.
+        that each chapter still has the wording and the citations its last
+        verification read, and the reference list its entries.
         The orchestrator takes B.1 and B.4 from the last
         format report and the scripts and names B.7 to the user; it judges
         no content itself.

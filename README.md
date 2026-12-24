@@ -2,7 +2,7 @@
 
 **A multi-agent system for scientific writing.**
 
-cephalo helps students and researchers produce high-quality academic work by orchestrating specialized AI agents through the lifecycle of a thesis, paper, or presentation. The system enforces source fidelity, plagiarism-safe paraphrasing, and consistent formatting — adapted dynamically to whatever citation guidelines and institutional rules apply to the user.
+cephalo helps students and researchers produce high-quality academic work by orchestrating specialized AI agents through the lifecycle of a thesis, paper, or presentation. Each sentence of a draft is checked against the sources you provide, word sequences taken over from them are counted, and the formatting is checked against whatever citation guidelines and institutional rules apply to you. It is no plagiarism check: sources outside the project, borrowed ideas and structures, and close translations are not searched for.
 
 The name is short for *cephalopod* — one orchestrator, many specialized arms (more on the name at the end of this file).
 
@@ -14,7 +14,7 @@ The name is short for *cephalopod* — one orchestrator, many specialized arms (
 
 **Early stage.** The system has been developed and refined through actual coursework (bachelor-level) across multiple projects and iterations. It works and is stable enough to use productively — expect the rough edges typical of an early release, and please report them via the project's GitHub issues.
 
-**What the trial runs cover.** Besides CI on Linux, macOS and Windows, the releases were tried out in unattended trial runs on Windows with fictional material, the student played by a second model. All workflows but one have been through at least two complete runs: the seminar workflow without an orchestrator (sixteen runs, the main chat on Sonnet), the presentation workflow with a companion handout (seven runs, the main chat on Sonnet), the bachelor workflow in the flat structure (five runs) and in the long-form structure (nine runs, each through the content phase and a formatting phase on a fast model), the empirical master workflow in the flat structure, with the methods-agent and the data-agent on an invented survey (two runs), and the multi-project structure with proposal, main work and defense (two runs). The thesis runs wrote short practice works of a few pages from four sources, not a thesis of full length. On macOS, the cephalo guard was checked in live Claude Code sessions, on a Mac and on GitHub's macOS runner. Not yet through such a run: the master workflow in the long-form structure, a work of full length, and any workflow on macOS.
+**What the trial runs cover.** Besides CI on Linux, macOS and Windows, the releases were tried out in unattended trial runs on Windows with fictional material, the student played by a second model. All workflows have been through complete runs: the seminar workflow without an orchestrator (sixteen runs, the main chat on Sonnet), the presentation workflow with a companion handout (seven runs, the main chat on Sonnet), the bachelor workflow in the flat structure (five runs) and in the long-form structure (nine runs, each through the content phase and a formatting phase on a fast model), the empirical master workflow in the flat structure, with the methods-agent and the data-agent on an invented survey (two runs), and in the long-form structure (two runs, during the work on this version), and the multi-project structure with proposal, main work and defense (two runs). The thesis runs wrote short practice works of a few pages from four sources, not a thesis of full length. The chats of the long-form ones were started as the orchestrator on the command line (`claude --agent orchestrator-longform`). On macOS, the cephalo guard was checked in live Claude Code sessions, on a Mac and on GitHub's macOS runner. Not yet through such a run: a work of full length, any workflow on macOS, and a work written in another language than its sources: the rules for technical terms and paraphrases assume one language, and a passage translated closely shows in no count of verbatim words.
 
 If you are reading this as an early adopter: welcome. Feedback and improvements are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for how to report issues and contribute. Changes are tracked in [CHANGELOG.md](CHANGELOG.md).
 
@@ -81,10 +81,12 @@ Used this way, cephalo makes you a more rigorous writer. Used to hand in text yo
 - **Claude Code** (desktop app or CLI) with a paid Anthropic subscription
   - With the environment variable `ANTHROPIC_API_KEY` set, Claude Code outside the desktop app uses that key instead (after you approve it once; `claude -p` without asking), and usage is billed to that API account (see "Troubleshooting" in `docs/QUICKSTART.md`)
 - **Git** installed (for versioning, recommended for theses)
+- **Python 3.9 or later** for the scripts that count, check and format, and for the cephalo guard (free, [python.org](https://www.python.org/downloads/)). Without it, the agents check by reading alone, and the guard checks nothing; setup says at its end whether the guard is active
+- **On Windows: Git for Windows**, whose Git Bash Claude Code uses to run shell commands and the guard
 - **Pandoc** for the Word export in the formatting phase (free; on Windows `winget install --id JohnMacFarlane.Pandoc`, on macOS `brew install pandoc`)
 - **Optional:** Zotero or Citavi for bibliographic data (recommended for 15+ sources)
 
-No programming knowledge required for basic use. Scripts are optional.
+No programming knowledge required: the agents run the scripts themselves.
 
 ---
 
@@ -118,7 +120,7 @@ chmod +x setup.sh
 
 The script asks four questions:
 - **Where should the project be created?** — here, inside the extracted cephalo folder itself (e.g. `cephalo-1.0.0/` in your Downloads), or a target path you specify (e.g. `~/Documents/Bachelorarbeit_OSS`). A target path is recommended for real work; the cephalo template is copied there and the project is created inside.
-- What kind of work is this? (seminar paper, presentation, thesis, dissertation)
+- What kind of work is this? (seminar paper, presentation, thesis, dissertation) For a bachelor thesis with data of your own, such as a survey or interviews, choose **Master thesis**: only the master workflows have the methods and data steps
 - What project structure? (flat, long-form, multi-project)
 - How much structure should be pre-created? (standard scaffolding, or minimal — the rest is added later based on your guidelines)
 
@@ -289,7 +291,7 @@ Both systems mark every file a browser downloads. Windows then refuses to open t
 
 ### How much does it cost?
 
-cephalo itself is free. You pay for the Claude Code subscription (standard Anthropic pricing). Phase separation keeps the formatting phase cheap: it runs on a fast model, which costs a fraction of a capable one. In the last four long-form trial runs, the formatting phase and the submission together cost 3 to 7 USD on Sonnet at list prices, 10 to 21 percent of the run; how much this saves on a whole thesis has not been measured. The saving needs the formatting-phase chats to run on a fast model (e.g. switch with `/model`): the formatting agents inherit the chat's model.
+cephalo itself is free. You pay for the Claude Code subscription (standard Anthropic pricing). Phase separation keeps the formatting phase cheap: it runs on a fast model, which costs a fraction of a capable one. In four long-form trial runs of the versions up to 1.4.12, the formatting phase and the submission together cost 3 to 7 USD on Sonnet at list prices, 10 to 21 percent of the run. The source-verifier's final check, which then ran before submission, now runs at the end of the content phase and counts there; how much the split saves on a whole thesis has not been measured. The saving needs the formatting-phase chats to run on a fast model (e.g. switch with `/model`): the formatting agents inherit the chat's model.
 
 ### Can I contribute?
 

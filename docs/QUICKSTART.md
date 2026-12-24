@@ -102,9 +102,11 @@ Choose your workflow based on your project type:
 | Proposal sub-project | `workflows/proposal_workflow.yaml` |
 | Defense sub-project | `workflows/defense_workflow.yaml` |
 
+For a bachelor thesis with data of your own (a survey, interviews), take the master workflow, and answer **Master thesis** at setup: the bachelor workflows have no methods and data steps, and nobody would check your numbers.
+
 Open the chosen workflow file once to understand the phase structure. Then start a chat for the first chapter.
 
-If your workflow uses an orchestrator (all except seminar paper and presentation), start each chat by asking Claude to invoke it: `orchestrator` (flat), `orchestrator-longform` (long-form, and the proposal and main-work sub-projects) or `orchestrator-defense` (defense sub-project). The orchestrator calls the specialist agents itself. In the CLI you can instead start the session as the orchestrator, e.g. `claude --agent orchestrator-longform`; use that mode if the orchestrator reports that it cannot call other agents or asks you to restart the chat as the orchestrator.
+If your workflow uses an orchestrator (all except seminar paper and presentation), start each chat as that orchestrator, in a terminal in the project folder: `claude --agent orchestrator` (flat), `claude --agent orchestrator-longform` (long-form, and the proposal and main-work sub-projects) or `claude --agent orchestrator-defense` (defense sub-project). The chat then is the orchestrator: it calls the specialist agents itself and puts its questions to you. The long-form trial runs went this way. You can also ask Claude in a running chat to invoke the orchestrator; it then runs as a subagent, and whether it can call the other agents there depends on your version of Claude Code. Those runs did not cover that way. If the orchestrator reports that it cannot call other agents, start the chat with `claude --agent`.
 
 For a seminar paper or a presentation there is no orchestrator: name the workflow file and the step in your first message (for example "I am following `workflows/seminar_2agent.yaml`; today chapter 2, steps 1 to 3"). Claude in the chat then calls the agents itself, as the workflow's `main_session` block says.
 
@@ -129,7 +131,7 @@ In order:
 
 ### Skipping the style-resolver
 
-If you skip step 3, there is no `styleguide.md`: the orchestrator stops to run the style-resolver first, the format-verifier stops, and the writer can only flag formatting questions instead of applying rules (the typographic fallbacks in `checklists/format_rules.md` apply only to an existing but incomplete styleguide). Always run the resolver first.
+If you skip step 3, there is no `styleguide.md`: the orchestrator stops to run the style-resolver first, the format-verifier stops, and the writer can only flag formatting questions instead of applying rules. Always run the resolver first.
 
 ### Trusting filenames
 
