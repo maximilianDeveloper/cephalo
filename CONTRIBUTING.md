@@ -67,6 +67,9 @@ python3 -m py_compile scripts/abbreviations_extract.py scripts/bibliography_chec
 # The cephalo guard: its rules, its hook command, and every command the
 # definitions, workflows and docs give (macOS or Linux)
 python3 -I .github/tests/test_cephalo_guard.py
+
+# The fingerprints of verbatim_check.py --wording: which changes of a citation they show
+python3 -I .github/tests/test_fingerprints.py
 ```
 
 ### Runtime checks — the part that catches real bugs

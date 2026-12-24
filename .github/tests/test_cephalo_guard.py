@@ -2190,6 +2190,10 @@ class TestRobustness(Base):
                 self.assertRaises(AssertionError, check_shape, bad)
 
 
+def stat_mode(path):
+    return os.stat(path).st_mode & 0o777
+
+
 class TestSettingsCommand(Base):
     """Runs the command string of templates/claude_settings.json the way
     Claude Code runs a shell-form hook on macOS and Linux (sh -c), with the
@@ -2249,7 +2253,12 @@ class TestSettingsCommand(Base):
     def test_wrapper_without_guard_or_wrapper(self):
         d = self.project('wrapperonly', with_script=False)
         shutil.copy(str(WRAPPER), os.path.join(d, 'scripts', 'cephalo_guard.sh'))
-        self.assertEqual(self.sh(d), (0, ''))                         # the wrapper without the guard
+        state = tempfile.mkdtemp(dir=self.top)
+        code, out = self.sh(d, extra={'CEPHALO_GUARD_STATE_DIR': state})   # the wrapper without the guard
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)['systemMessage'],
+                         'cephalo guard: scripts/cephalo_guard.py is missing; nothing was checked.')
+        self.assertEqual(self.sh(d, extra={'CEPHALO_GUARD_STATE_DIR': state}), (0, ''))
 
     def test_macos_stub_is_skipped(self):
         fake = os.path.join(self.top, 'macbin')
@@ -2266,10 +2275,14 @@ class TestSettingsCommand(Base):
         body = WRAPPER.read_text(encoding='ascii')
         Path(wrapped).write_text('command() { if [ "$1" = -v ] && [ "$2" = python3 ]; then echo /usr/bin/python3; '
                                  'else builtin command "$@"; fi; }\n' + body, encoding='ascii')
-        p = subprocess.run(['/bin/bash', wrapped], input=self.sample, stdout=subprocess.PIPE,
-                           stderr=subprocess.PIPE, env={'PATH': fake + ':/usr/bin:/bin', 'HOME': '/home/u'},
-                           timeout=20)
-        self.assertEqual((p.returncode, p.stdout), (0, b''))
+        # (python stands for what a Mac without the tools may have: nothing that runs)
+        Path(fake, 'python').write_text('#!/bin/sh\nexit 127\n', encoding='ascii')
+        os.chmod(os.path.join(fake, 'python'), 0o755)
+        p = subprocess.run(['/bin/bash', wrapped], input=self.sample, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           env={'PATH': fake + ':/usr/bin:/bin', 'HOME': '/home/u',
+                                'CEPHALO_GUARD_STATE_DIR': tempfile.mkdtemp(dir=self.top)}, timeout=20)
+        self.assertEqual(p.returncode, 0)
+        self.assertEqual(json.loads(p.stdout.decode('ascii'))['systemMessage'], self.NO_PYTHON)
         self.assertFalse(os.path.exists(log))
         Path(fake, 'xcode-select').write_text('#!/bin/sh\nexit 0\n', encoding='ascii')   # tools installed
         p = subprocess.run(['/bin/bash', wrapped], input=self.sample, stdout=subprocess.PIPE,
@@ -2300,17 +2313,99 @@ class TestSettingsCommand(Base):
         os.makedirs(inner)
         self.assertEqual(self.sh(inner), (0, ''))
 
-    def test_missing_script_or_python_passes_silently(self):
+    NO_PYTHON = 'cephalo guard: no working Python 3.9 or later was found; nothing was checked.'
+
+    def tools(self, name, **programs):
+        """A PATH folder with the shell tools the wrapper uses and these programs (name=script body), no
+        Python but theirs."""
+        d = os.path.join(self.top, name)
+        os.makedirs(d)
+        for tool in ('sh', 'cat', 'id', 'mkdir', 'uname'):
+            os.symlink(shutil.which(tool), os.path.join(d, tool))
+        for prog, body in programs.items():
+            Path(d, prog).write_text('#!/bin/sh\n' + body + '\n', encoding='ascii')
+            os.chmod(os.path.join(d, prog), 0o755)
+        return d
+
+    # the placeholder of the Microsoft Store: a line and exit code 49
+    STUB = 'echo "Python was not found" >&2; exit 49'
+    REAL = 'exec "%s" "$@"' % sys.executable
+
+    def test_missing_script_passes_silently(self):
         self.assertEqual(self.sh(self.project('noscript', with_script=False)), (0, ''))
-        # no Python, but sh is there: the wrapper itself runs and stays silent
-        onlysh = os.path.join(self.top, 'onlysh')
-        os.makedirs(onlysh)
-        os.symlink('/bin/sh', os.path.join(onlysh, 'sh'))
-        self.assertEqual(self.sh(self.project('nopython'), path=onlysh), (0, ''))
         self.assertEqual(self.sh(None), (0, ''))                     # no variable, no scripts/ in cwd
         # no variable: nothing runs, also not a scripts/ folder the current folder happens to have
         self.assertEqual(self.sh(None, cwd=self.project('cwdonly')), (0, ''))
         self.assertEqual(self.sh('', cwd=self.project('cwdempty')), (0, ''))
+
+    def test_without_python_a_note_once_per_session(self):
+        d = self.project('nopython')
+        for n, programs in enumerate(({}, {'python3': self.STUB}, {'python3': self.STUB, 'python': self.STUB,
+                                                                   'py': 'echo "no runtime" >&2; exit 103'})):
+            path = self.tools('none%d' % n, **programs)
+            for system in ('', 'Windows_NT'):
+                e = {'CEPHALO_GUARD_STATE_DIR': tempfile.mkdtemp(dir=self.top), 'OS': system}
+                with self.subTest(programs=sorted(programs), system=system):
+                    code, out = self.sh(d, path=path, extra=e)
+                    self.assertEqual(code, 0)
+                    self.assertEqual(json.loads(out), {'systemMessage': self.NO_PYTHON})
+                    self.assertEqual(self.sh(d, path=path, extra=e), (0, ''))          # shown already
+                    first, self.sample = self.sample, self.sample.replace(b'sess-1', b'sess-2')
+                    try:
+                        self.assertIn('nothing was checked', self.sh(d, path=path, extra=e)[1])   # another session
+                    finally:
+                        self.sample = first
+        # its default folder is the guard's own, of this user only; where it cannot be used, every call has the note
+        tmp = tempfile.mkdtemp(dir=self.top)
+        path = os.path.join(self.top, 'none0')
+        self.assertIn('nothing was checked', self.sh(d, path=path, extra={'TMPDIR': tmp})[1])
+        self.assertEqual(self.sh(d, path=path, extra={'TMPDIR': tmp}), (0, ''))
+        state = os.path.join(tmp, 'cephalo-guard-%d' % os.getuid())
+        self.assertEqual(stat_mode(state), 0o700)
+        shutil.rmtree(state)
+        os.symlink(self.top, state)
+        for _ in range(2):
+            self.assertIn('nothing was checked', self.sh(d, path=path, extra={'TMPDIR': tmp})[1])
+        self.assertEqual([x for x in os.listdir(self.top) if x.startswith('note-')], [])
+        # not a word without Python for a call the guard passes on the fast path, or with every rule off
+        harmless = json.dumps(payload('Write', {'file_path': d + '/workspace/a.md', 'content': 'x'}, cwd=d),
+                              separators=(',', ':')).encode()
+        off, self.sample = self.sample, harmless
+        self.assertEqual(self.sh(d, path=path, extra={'TMPDIR': tmp}), (0, ''))
+        self.sample = off
+        self.assertEqual(self.sh(d, path=path, extra={'TMPDIR': tmp, 'CEPHALO_GUARD_OFF': 'all'}), (0, ''))
+
+    def test_the_first_python_that_works(self):
+        d = self.project('which')
+        apps = os.path.join(self.top, 'WindowsApps')        # the Store's folder: also text on stdout does no harm
+        for n, (programs, windows) in enumerate((
+                ({'python': self.REAL}, False), ({'python': self.REAL}, True),
+                ({'python3': self.STUB, 'python': self.REAL}, True),
+                ({'py': 'exit 103', 'python3': self.REAL}, True),
+                ({'py': 'exit 103', 'python3': self.STUB, 'python': self.REAL}, True))):
+            path = self.tools('some%d' % n, **programs)
+            with self.subTest(programs=sorted(programs), windows=windows):
+                code, out = self.sh(d, path=path, extra={'OS': 'Windows_NT'} if windows else {})
+                self.assertEqual(code, 0)
+                self.assertIn('cephalo guard S1', json.loads(out)['hookSpecificOutput']['permissionDecisionReason'])
+        self.tools('WindowsApps', python3='echo "Python was not found"; exit 49')
+        path = apps + ':' + self.tools('behind', python=self.REAL)
+        self.assertIn('deny', self.sh(d, path=path, extra={'OS': 'Windows_NT'})[1])
+
+    def test_a_broken_guard_is_named(self):
+        d = self.project('broken')
+        Path(d, 'scripts', 'cephalo_guard.py').write_text('def (:\n', encoding='ascii')
+        code, out = self.sh(d, path=self.tools('good', python3=self.REAL),
+                            extra={'CEPHALO_GUARD_STATE_DIR': tempfile.mkdtemp(dir=self.top)})
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)['systemMessage'], 'cephalo guard: scripts/cephalo_guard.py does not run with '
+                                                           'python3; nothing was checked.')
+
+    def test_one_python_start_a_call(self):
+        log = os.path.join(self.top, 'starts.log')
+        path = self.tools('count', python3='echo x >> "%s"\n%s' % (log, self.REAL))
+        self.assertIn('deny', self.sh(self.project('count1'), path=path)[1])
+        self.assertEqual(Path(log).read_text(encoding='ascii').split(), ['x'])
 
     def test_off_all_starts_no_python(self):
         fake = os.path.join(self.top, 'logbin')
@@ -2328,11 +2423,10 @@ class TestSettingsCommand(Base):
         self.assertTrue(os.path.exists(log))
 
     def test_crashing_interpreter_passes(self):
-        fake = os.path.join(self.top, 'badbin')
-        os.makedirs(fake)
-        Path(fake, 'python3').write_text('#!/bin/sh\nexit 2\n', encoding='ascii')
-        os.chmod(os.path.join(fake, 'python3'), 0o755)
-        self.assertEqual(self.sh(self.project('crash'), path=fake + ':/usr/bin:/bin'), (0, ''))
+        code, out = self.sh(self.project('crash'), path=self.tools('badbin', python3='exit 2'),
+                            extra={'CEPHALO_GUARD_STATE_DIR': tempfile.mkdtemp(dir=self.top)})
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out), {'systemMessage': self.NO_PYTHON})
 
     def test_windows_branch_prefers_py(self):
         fake = os.path.join(self.top, 'winbin')

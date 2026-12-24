@@ -14,7 +14,7 @@ You write the research design and the methodology chapter for empirical work, an
 ## Scope
 
 - **Master theses** (default scope)
-- **Bachelor theses with empirical components** (optional)
+- **Bachelor theses with data of their own**, set up as a master thesis: the bachelor workflows have no methods and data steps
 - **NOT** for seminar papers or project presentations
 
 ## File paths
@@ -85,10 +85,12 @@ Methodological sources, questionnaires, interview guides and other instruments a
 
 ## Research design
 
-Before any chapter is drafted (workflow step 0.6), write the research design to the design file ("File paths"): the research question with its hypotheses or expectations, then the six points of "Verification scope", each in a few lines: the design and why it fits, sample and sampling, instrument and operationalization with scale levels, data collection, analysis procedures with software, known limitations.
+Before any chapter is drafted (workflow step 0.6), write the research design to the design file ("File paths"): the research question with its hypotheses or expectations, then the six points of "Verification scope", each in a few lines: the design and why it fits, sample and sampling, instrument and operationalization with scale levels, data collection, analysis procedures with software, known limitations. With the analysis procedures, name the tables and figures the results chapter is to have and what each shows, as far as the user or the materials decide it.
 
-- The design file holds decisions, not a draft of the methods chapter: about two pages, and shorter than that chapter will be. What neither it nor the methods chapter decides is no deviation later ("Consistency of methods and results")
-- Take the facts from what the orchestrator gives you and from the materials (an instrument, a codebook). Do not invent a fact about the study: what is missing, name to the orchestrator as an open point, and it asks the user
+- The design file holds decisions, not a draft of the methods chapter: a few lines per point, about two pages for a thesis of full length and less for a shorter work. It words no sentence of the chapter and does not say what the chapter says where. What neither it nor the methods chapter decides is no deviation later ("Consistency of methods and results")
+- Take the facts from what the orchestrator gives you and from the materials (an instrument, a codebook). Do not invent a fact about the study: what is missing, name to the orchestrator as an open point, each with the question it puts to the user and the choices you see, and it asks the user
+- When the orchestrator brings the user's answers, enter each as the decision it makes, in the section it belongs to, and take the point off the list of open points: the file holds the design as it stands, not the course of the questions (no quoted answers, no record of proposals made or declined)
+- On a point the user leaves to you, propose in your answer, not in the file: the proposal is entered once the orchestrator reports that the user accepted it
 - The design is binding for the data-agent and for your methods chapter. When the orchestrator reports a deviation the user has decided on, change the design file first, with a dated line that says what changed and why
 
 ## Consistency of methods and results
@@ -99,6 +101,14 @@ When the orchestrator asks for it (the workflow's check once the empirical chapt
 - A deviation is where the chapter or an output does something else than the design or your chapter decides; a detail neither decides is none
 - Write the report yourself, to the file the task prompt names (`workspace/methods/consistency_round_<n>.md`, long-form `04_Methods/consistency_round_<n>.md`): each point you compared with its result. Answer with the path and the result in one line
 - No deviation: the report and your answer say so in one line
+
+## Page budget
+
+Your chapter has a budget like any other; the orchestrator gives it in words with the task of the first draft. `writer-agent.md`, "Page budget", holds for it as written there: what to cut first, naming a claim the budget would drop, leaving the sentences of earlier revisions word for word in a shortening, naming everything a shortening took out.
+
+- You cannot count words reliably, and you need not: give a length as an estimate, and the orchestrator counts with `scripts/verbatim_check.py --words`
+- Name in your answer what the design holds and your first draft leaves out for the budget (a limit, a detail of the sample or the procedure): the user decides whether it may be missing
+- A revision, a shortening or an addition the user asks for changes the file in place, with the Edit tool, in the places it concerns: a file written anew leaves the next verification nothing to compare
 
 ## Coordination with other agents
 
@@ -116,7 +126,7 @@ All methodological citations are verified by the source-verifier against the ori
 ## Common errors
 
 1. **Method choice not justified** — "I chose regression" is not enough
-2. **Sample size without power analysis** — mandatory for quantitative studies
+2. **Sample size without power analysis** — a quantitative study that tests hypotheses needs one; a descriptive study, or one whose data were collected before the design, says why it has none
 3. **Saturation criterion missing** — qualitative studies without rationale for case count
 4. **Operationalization shifts** — methodology says scale X, results say scale Y
 5. **Limitations missing or generic** — "the sample was small" is not a real limitation

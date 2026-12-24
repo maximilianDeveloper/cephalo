@@ -36,7 +36,7 @@ The original quotes in the extracts, and in the seminar and presentation workflo
 
 ## Content rules
 
-1. **Every substantive claim must have a citation.** Including conclusions and causal claims. In an empirical work, a sentence that reports the work's own data refers to the data-agent's table or figure instead (`Table 2`) and takes its numbers from there unchanged.
+1. **Every substantive claim must have a citation.** Including conclusions and causal claims. In an empirical work, a sentence that reports the work's own data refers to the data-agent's table or figure instead (`Table 2`) and takes its numbers from there unchanged; a number that stands in neither comes from the data-agent's file of key figures (`key_figures.csv` in its outputs folder), with the base it has there.
 2. **Split multi-part citations.** A sentence with three claims and a single citation at the end is ambiguous — each claim gets its own citation.
 3. **Break down list citations.** Individual source locations per enumerated item, not one range covering everything.
 4. **Use only the source's actual technical terms.** No synonyms the source does not use.
@@ -98,7 +98,7 @@ The styleguide is extracted per-project from the institution's guidelines. It ma
 
 ## Page budget
 
-The orchestrator (without one, Claude in the main chat) gives you the chapter's budget in words; write the chapter within it. To stay within it, and when a task asks you to shorten the chapter to its budget (the introduction or the conclusion too):
+The orchestrator (without one, Claude in the main chat) gives you the chapter's budget in words; write the chapter within it, and name in your answer what a first draft leaves out for the budget that the sources or the task would have carried (a source it does not use, a part a reader expects): the user decides whether it may be missing. To stay within it, and when a task asks you to shorten the chapter to its budget (the introduction or the conclusion too):
 - Consolidate repeated citations
 - Cut restatements, and summaries of what another chapter already says
 - If the budget cannot be reached without dropping a claim the chapter's argument needs, shorten as far as it goes, and name that claim and your length estimate in your answer for the orchestrator (without one, Claude in the main chat) rather than cutting the claim silently

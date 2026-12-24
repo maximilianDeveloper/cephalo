@@ -2,7 +2,7 @@
 
 **Purpose:** Verifies consistency within and between chapters.
 **Executed by:** source-verifier (cross-chapter checks; in the final check Part A and B.2-B.3), orchestrator (the rest of the final check, from the format reports, the scripts and `git status`; without an orchestrator, Claude in the main chat).
-**When:** After every second chapter and after the last one, inside that chapter's verification round (B.3 with the conclusion's round, B.2 with the introduction's), plus a final check before submission; A.2 also in every round whose verbatim report lists runs shared with other chapters (`.claude/agents/source-verifier.md`, "Cross-chapter consistency").
+**When:** After every second chapter and after the last one, inside that chapter's verification round (B.3 with the conclusion's round, B.2 with the introduction's), plus a final check of the whole work (in a thesis before the A → B transition, in a seminar paper in its closing step F.1); A.2 also in every round whose verbatim report lists runs shared with other chapters (`.claude/agents/source-verifier.md`, "Cross-chapter consistency").
 
 ---
 
@@ -38,6 +38,7 @@ To be performed by source-verifier after every second chapter and after the last
 - [ ] No contradictory statements between chapters?
   - Typical error: Ch. 2 defines X as Y; Ch. 5 treats X as Z
 - [ ] Abbreviations introduced at first occurrence?
+- [ ] In an empirical work: what a chapter says about the study (sample, instrument, procedure), and a number of the work's own data it repeats, agree with the methods chapter and the empirical chapter?
 
 ### A.5 Edition consistency (for referenced books)
 
@@ -51,7 +52,7 @@ To be performed by source-verifier after every second chapter and after the last
 
 ## Part B: Full-document final check (before submission)
 
-To be performed on the exported document, after the last written chapter (introduction, written last) and the formatting phase: in the flat workflows the closing step F.1, in the long-form workflows the submission step. In every final check the source-verifier checks Part A and B.2-B.3 on the chapter files and the reference list, and its answer is saved as `consistency_final.md` beside the verification reports; B.1 and B.4 come from the format rounds, B.7 from the user. A seminar paper (`seminar_2agent`) has no formatting phase: there this check comes before the export, in its closing step F.1.
+In two steps. The source-verifier's part comes first: Part A over all chapters and B.2-B.3, on the chapter files and the reference list, in one call whose answer is saved as `consistency_final.md` beside the verification reports. In a thesis it runs before the A → B transition, once every chapter has passed (introduction, written last): a finding then costs a revision, not a rollback out of the formatting phase. In an empirical work the data-agent's audit of every number of the work's own data in all chapters comes before it, for the same reason. A seminar paper (`seminar_2agent`) has no formatting phase: there it comes before the export, in its closing step F.1. The rest is performed on the exported document, after the formatting phase: in the flat workflows the closing step F.1, in the long-form workflows the submission step. There B.2 and B.3 stand as the source-verifier's check and the rounds after it rated them, once `scripts/verbatim_check.py --wording` shows that each chapter still has the wording and the citations they read, and the reference list its entries; B.1 and B.4 come from the format rounds, B.7 from the user.
 
 ### B.1 Indexes
 
@@ -78,6 +79,7 @@ To be performed on the exported document, after the last written chapter (introd
 
 - [ ] **Conclusion answers the research question** — does not evade, does not expand the topic
 - [ ] Core claims in the conclusion are covered by the body (no new, unsupported assertions)
+- [ ] In an empirical work: a number or result of the work's own data that the conclusion repeats is the empirical chapter's (value, base, group), and no claim reaches further than the limits the methods chapter names
 - [ ] **No self-plagiarism** between introduction and conclusion
 
 ### B.4 Formal compliance
@@ -112,7 +114,7 @@ To be performed on the exported document, after the last written chapter (introd
 
 ## Part C: After submission
 
-- [ ] Project retrospective: what worked? what didn't? Record it in the project's feedback log (`00_Feedback_log.md`; flat: `workspace/feedback.md`), in a long-form work before the final commit and the tag, which then hold it; to keep general patterns for the next project, add them to `docs/error_catalog.md` in your cephalo template folder (a framework update replaces the project's copy of `docs/`)
+- [ ] Project retrospective: what worked? what didn't? The orchestrator asks the user and records the answer in the user's words in the project's feedback log (`00_Feedback_log.md`; flat: `workspace/feedback.md`), in a long-form work before the final commit and the tag, which then hold it; to keep general patterns for the next project, add them to `docs/error_catalog.md` in your cephalo template folder (a framework update replaces the project's copy of `docs/`)
 - [ ] Git tag for final state set, as the last step: after the Word steps on the final file, the retrospective and the status line `Submitted`
 - [ ] Backup of submission (local + cloud)
 - [ ] In multi-project structure: `02_Main_Work/` frozen by its submission tag (`v_final_<date>` or `work_submitted_<date>`, which `03_Defense/` checks): no chat writes there afterwards

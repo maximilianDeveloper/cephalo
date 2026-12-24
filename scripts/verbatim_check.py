@@ -63,6 +63,31 @@ do. A Word chapter counts its body paragraphs, without tables, footnotes,
 text boxes, content controls and the bibliography. --words prints only
 that line and needs no sources.
 
+Below it stand two short fingerprints. "Wording:" is made from the chapter's
+words in order, letter case and punctuation ignored, citations left out,
+quotations included; it changes with any word of the text. "Citations:" is
+made from what that leaves out: the citations in order, with their sources,
+pages and places, also those in footnotes, and the entries of a reference
+list in the file. Both stay the same while only a citation's form or a
+notation changes (a non-breaking space, "ebd." for the source it names);
+another source or page, a citation added, removed or moved and a changed
+entry change the second. An "ebd." of which it is not clear what it names
+changes it too, as does any change of the text of a Word chapter. --wording
+prints both lines for each file given, with its path, and needs no sources;
+it also takes a reference list of its own and a BibTeX file (.bib). Compared
+with the lines of a saved report, they show whether the chapter still has the
+wording and the citations that report was made for.
+
+--terms looks up an extract's "Terms NOT in source" lists in the source
+itself: it reads the lists of the extract file and the text of the source
+files given after it (PDF or text; give the extract's own source, not the
+folder of all sources) and lists each term the source has after all, with
+the entry it stands in and the page: the term as written, or a form of it
+that differs by an ending of one or two letters. A term that only begins a
+longer word of the source is listed apart, without changing the exit code. Exit codes with --terms:
+0 = no listed term found, 1 = at least one found, 2 = bad arguments, a file
+that cannot be read, no such list in the extract or no source text.
+
 With --chapters and the paths after it, the chapter is also compared with
 the other chapters, for the self-plagiarism check between chapters (A.2 of
 checklists/consistency.md): chapter files, or the .md and .docx files
@@ -84,6 +109,8 @@ checked".
 Usage:
     python scripts/verbatim_check.py <chapter> <source> [<source> ...] [--chapters <chapter or folder> ...]
     python scripts/verbatim_check.py --words <chapter>
+    python scripts/verbatim_check.py --wording <file> [<file> ...]
+    python scripts/verbatim_check.py --terms <extract> <source> [<source> ...]
     python scripts/verbatim_check.py workspace/output/chapters/ch_2_basics.md workspace/sources/
     python scripts/verbatim_check.py workspace/output/chapters/ch_3_conclusion.md workspace/sources/ --chapters workspace/output/chapters/
     python scripts/verbatim_check.py --help
@@ -95,17 +122,21 @@ one run of 8 or more words from the sources (⚠️ or ❌), 2 = bad arguments, 
 chapter that cannot be read or holds no text, a source or another chapter
 that cannot be read (the report is printed all the same, with the file
 under "Could not be read"), or no source text to compare against. With
---words: 0, or 2 for bad arguments or a chapter that cannot be read.
+--words and --wording: 0, or 2 for bad arguments or a chapter that cannot
+be read.
 """
 
 import bisect
 import contextlib
+import hashlib
 import html
 import io
 import os
 import re
 import sys
+import types
 import unicodedata
+import zipfile
 from pathlib import Path
 from typing import NamedTuple, Optional
 
@@ -124,7 +155,9 @@ for stream in (sys.stdout, sys.stderr):
 POLISH, RISK, SERIOUS = 5, 8, 15
 
 USAGE = ("Usage: python scripts/verbatim_check.py <chapter> <source> [<source> ...] [--chapters <chapter or folder> ...]\n"
-         "       python scripts/verbatim_check.py --words <chapter>")
+         "       python scripts/verbatim_check.py --words <chapter>\n"
+         "       python scripts/verbatim_check.py --wording <file> [<file> ...]\n"
+         "       python scripts/verbatim_check.py --terms <extract> <source> [<source> ...]")
 CHAPTER_SUFFIXES = {".md", ".markdown", ".txt", ".docx"}
 # The chapter files of a folder given to --chapters, as state_check.py reads one
 FOLDER_SUFFIXES = {".md", ".markdown", ".docx"}
@@ -406,12 +439,17 @@ def raw_paragraphs(block: str) -> list:
     return out
 
 
-def read_markdown(path: Path) -> tuple:
+def markdown_text(path: Path) -> str:
+    return normalize(read_file_text(path)).replace("\r\n", "\n").replace("\r", "\n")
+
+
+def read_markdown(path: Path, omit: list = ()) -> tuple:
     """
     Paragraph-sized pieces of a Markdown or text chapter, (text, first line,
     is_quote), and the first and last line of its bibliography, if it has one.
+    omit: (start, end) of stretches of markdown_text() to leave out, sorted.
     """
-    text = normalize(read_file_text(path)).replace("\r\n", "\n").replace("\r", "\n")
+    text = blank_spans(markdown_text(path), omit)
     # YAML front matter at the top
     m = re.match(r"---\n.*?\n(?:---|\.\.\.)\n", text, re.S)
     if m:
@@ -581,9 +619,10 @@ def read_docx(path: Path) -> tuple:
     return pieces, None
 
 
-def read_chapter(path: Path) -> Chapter:
+def read_chapter(path: Path, omit: list = ()) -> Chapter:
+    """omit: for a Markdown or text chapter, as read_markdown() takes it."""
     docx = path.suffix.lower() == ".docx"
-    pieces, cut = read_docx(path) if docx else read_markdown(path)
+    pieces, cut = read_docx(path) if docx else read_markdown(path, omit)
     words, places, spans, quotes, inside = [], [], [], [], []
     text_parts, offset, counted = [], 0, None
 
@@ -655,7 +694,293 @@ def word_count(chapter: Chapter) -> str:
     return f"Words: {n} (as written, {what})"
 
 
-def checked_chapter(path: Path) -> Path:
+# ---------------------------------------------------------------------------
+# Fingerprints: the wording, and the citations with the reference list
+# ---------------------------------------------------------------------------
+
+def digest(parts: list) -> str:
+    """Twelve characters for a list of texts, or "none" for an empty one."""
+    if not parts:
+        return "none"
+    return hashlib.sha256("\x1e".join(parts).encode("utf-8", "replace")).hexdigest()[:12]
+
+
+def wording(chapter: Chapter) -> str:
+    """
+    A short fingerprint of the chapter's wording: the words read_chapter keeps
+    (case-folded, without punctuation and without citations), in order, and
+    the text of its quotations. What it leaves out, the citations and the
+    reference list, is in the fingerprint of citation_parts().
+    """
+    words = "\x1f".join(w for w in chapter.words if w is not None)
+    quotes = [" ".join(tokens(quote)) for _, quote in chapter.quotes]
+    return digest([words] + quotes if words or any(quotes) else [])
+
+
+EBD_WORD = re.compile(r"(?i)(?<![^\W\d_])(?:ebd\.?|ebenda|ibid\.?|ibidem)(?![^\W\d_])")
+# A bracket that may hold a citation, or a page reference, which the citation
+# reader (scripts/repeated_citations.py) does not know: four digits, "o. J.",
+# "ebd.", a page, a section of a law, "a. a. O."
+MAYBE_CITED = re.compile(r"(?i)\d{4}|\bo\.\s*J\.|\bn\.\s*d\.|\bebd|\bebenda|\bibid|§|\bArt\.\s*\d"
+                         r"|\b(?:S|Seiten?|pp?|pages?|Rn)\b\.?\s*\d|\ba\.\s*a\.\s*O|\b(?:op|loc)\.\s*cit|@")
+GROUP = re.compile(r"\([^()]*\)|\[[^\[\]]*\]")
+# One citation as canonical() writes it, of a single source and no more than an
+# introducing word before it and a page after it: only then is it clear what an
+# "ebd." after it names. MARK stands for the source.
+MARK = re.compile("\ue000(\\d+)\ue001")
+CLEAR = re.compile("(?:(?:vgl\\.?|cf\\.?|see|siehe|auch|also|so|dazu|hierzu) ?)*\ue000\\d+\ue001"
+                   r"((?:(?:s|seiten?|pp?|pages?|rn|sp|kap|abschn)\.?:? ?)?\d+[a-z]?"
+                   r"(?:-\d+[a-z]?|,\d+[a-z]?|f{1,2}(?![^\W\d_])\.?)*)?")
+# What makes two entries of a reference list differ: their words and numbers, a
+# number with the signs inside it (12-34, 3.2) and an address or DOI as written.
+ENTRY_TOKEN = re.compile(r"(?:https?://|www\.|10\.\d{4,9}/)[^\s<>]+|\d+(?:[-.,/:]\d+)+|[^\W_]+")
+
+
+def notation(text: str) -> str:
+    """text without differences of notation: letter case, line breaks, a space
+    beside a sign, a non-breaking or escaped space, the kind of dash, a
+    period at the end."""
+    text = re.sub(r"\n[ \t]*>+", " ", normalize(text)).replace("\\ ", " ").casefold()
+    text = re.sub(r"\s+", " ", DASH.sub("-", text)).strip()
+    text = re.sub(r" (?=[^\w\ue000])|(?<=[^\w\ue001]) ", "", text)
+    text = re.sub(r"(?<=\d) (?=f{1,2}(?![^\W\d_]))", "", text)
+    return text[:-1] if text.endswith(".") else text
+
+
+def entry_text(text: str) -> str:
+    """The words and numbers of a stretch of a reference list, without its layout."""
+    text = DASH.sub("-", MARKUP.sub(lambda m: m.group(1) or "", text)).replace("\\ ", " ")
+    text = re.sub(r"(?<=\d)\s*-\s*(?=\d)", "-", text)
+    out = []
+    for m in ENTRY_TOKEN.finditer(text):
+        t = m.group(0)
+        out.append(t.rstrip(".,;:)]*_") if "/" in t else t.casefold())
+    return " ".join(out)
+
+
+class Reference(NamedTuple):
+    text: str              # the citation as canonical() writes it
+    source: Optional[str]  # its source, if it is clear what an "ebd." after it names
+    page: str              # the page given with that source
+
+
+def canonical(form: str, before: Optional[Reference], rc) -> Reference:
+    """
+    A citation without its differences of form: each source as its names and
+    year or its citekey, an "ebd." or "ibid." as the source it names, with
+    that source's page if it has none of its own. before: the citation just
+    before it, or None if there is none or if it is not clear that the "ebd."
+    names that one's source; such an "ebd." stays one, and so differs from the
+    source written out. rc: the module repeated_citations.
+    """
+    sources = []
+
+    def mark(source: str) -> str:
+        sources.append(source)
+        return f"\ue000{len(sources) - 1}\ue001"
+
+    text = rc.plain(re.sub(r"\n[ \t]*>+", " ", form)).strip()
+    in_sentence = rc.NARRATIVE.match(text)
+    if in_sentence:                                      # Keller (2018, S. 4): as Keller 2018, S. 4
+        text = f"{in_sentence.group('names')} {in_sentence.group('inner')}" + text[in_sentence.end():]
+    elif text[:1] + text[-1:] in ("()", "[]"):
+        text = text[1:-1]
+    several = rc.SECONDARY.search(text) is not None
+
+    def ebd(m) -> str:
+        if not (before and before.source) or rc.author_year(text[:m.start()]) or rc.CITEKEY.search(text[:m.start()]):
+            return mark("ebd?")                          # also after another source in the same brackets
+        # without a page of its own it names the page before it too
+        alone = re.match(r"\s*(?:;|$)", text[m.end():].rstrip(". "))
+        return mark(before.source) + (before.page if alone else "")
+
+    done = EBD_WORD.sub(ebd, text)
+    done = rc.CITEKEY.sub(lambda m: mark("@" + m.group(1).strip("{}")), done)
+    out, pos, at = [], 0, 0
+    while True:
+        m = rc.NAME_YEAR.search(done, at) or rc.NAME_YEAR_TIGHT.search(done, at)
+        if not m:
+            break
+        found = rc.name_sources(m)
+        if not found:
+            at = m.start() + 1
+            continue
+        several = several or len(found) > 1
+        names = re.sub(rc.ET_AL + r"$", " et al.", m.group("names"))
+        names = notation(re.sub(rc.SEP, "/", re.sub(r"['’]s$", "", names)))
+        years = notation(m.group("year") + (m.group("more") or ""))
+        out += [done[pos:m.start()], mark(f"{names} {years}")]
+        pos = at = m.end()
+    text = notation("".join(out) + done[pos:])
+    text = re.sub("(?<=\ue001)[,:. ]+", "", text)         # Keller 2018, S. 4; Ebd. S. 4; ebd.: 4
+    clear = CLEAR.fullmatch(text) if len(sources) == 1 and not several and sources[0] != "ebd?" else None
+    written = MARK.sub(lambda m: f"<{sources[int(m.group(1))]}>", text)
+    return Reference(("in the sentence: " if in_sentence else "") + written,
+                     sources[0] if clear else None, (clear.group(1) or "") if clear else "")
+
+
+def citation_parts(text: str, bibliography: Optional[tuple]) -> tuple:
+    """
+    (the citations of a Markdown or text chapter in reading order, each with
+    the number of words before it, then the entries of its reference list;
+    the stretches of text the citations take up). text is markdown_text(),
+    bibliography the list's first and last line as read_markdown() finds them.
+    An "ebd." is written as the source it names where that is clear: the
+    citation just before it, also in the text or also in a footnote, of one
+    source, with nothing between them that may be a citation this script
+    cannot read. Each bracket that may be such a citation is one of the parts,
+    as it is written. In doubt a part differs: that costs a look at what
+    changed, a wrong match would hide a change.
+    """
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    try:
+        import repeated_citations as rc
+    finally:
+        sys.path.pop(0)
+    own = types.SimpleNamespace(HTML_COMMENT=HTML_COMMENT, bibliography_section=bibliography_section,
+                                reference_list=reference_list)
+    lines_at = [0] + [m.end() for m in re.finditer("\n", text)]
+    # the text without the front matter, the blocks in fences and the comments
+    head = re.match(r"---\n.*?\n(?:---|\.\.\.)\n", text, re.S)
+    body = blank(text, 0, head.end()) if head else text
+    fences = list(rc.FENCE.finditer(body))
+    body = blank_spans(body, [(m.start(), m.end()) for m in fences])
+    body = blank_spans(body, [(m.start(), m.end()) for m in HTML_COMMENT.finditer(body)])
+    entries, first, last = [], 0, 0                       # the reference list: text[first:last]
+    if bibliography:
+        first = lines_at[bibliography[0] - 1]
+        last = lines_at[bibliography[1]] if bibliography[1] else len(text)
+        entries = [t for t in (entry_text(p) for p in re.split(r"\n\s*\n", body[first:last])) if t]
+        body = blank(body, first, last)
+    main, notes, _ = rc.chapter_parts(text, own)
+
+    # events: (offset in the text or of the footnote's mark, order there, kind,
+    # offset where it stands, what it is, in a note)
+    events, spans = [], []
+
+    def cited(found: list, offset, at=None) -> list:
+        """The citations found in the text, or in a footnote marked at at."""
+        out = []
+        for n, (_, c) in enumerate(found):
+            a, b = offset(c.span[0]), offset(c.span[1])
+            if at is None and first <= a < last:
+                continue                                 # in the reference list
+            out.append((a, b))
+            spans.append((a, b))
+            in_note = at is not None or any(x <= a < y for x, y in inline)
+            events.append((a if at is None else at, n + 1 if at is not None else 0, "cited", a, text[a:b], in_note))
+        return out
+
+    inline = [(m.start(), m.end()) for m in rc.INLINE_NOTE.finditer(rc.plain(main))]
+    in_text = cited(rc.citations_in(main, "", lines_at[1:]), lambda x: x)
+    for a, b in inline + [(m.start(), (text + "\n").index("\n", m.end())) for m in rc.SOURCE_LINE.finditer(main)]:
+        if not any(a <= x < b for x, _ in in_text):
+            events.append((a, 0, "other", a, None, False))   # a note or source line without a known citation
+    for m in rc.NAME_YEAR.finditer(rc.plain(main)):
+        if rc.name_sources(m) and not any(a <= m.start() < b for a, b in in_text):
+            events.append((m.start(), 0, "other", m.start(), None, False))   # "Weber 2019" without brackets
+    left, order = dict(notes), {label: n for n, label in enumerate(notes)}
+    for m in rc.FOOTNOTE_MARK.finditer(main):
+        label = m.group(1)
+        events.append((m.start(), 0, "mark", m.start(), f"note {order.get(label, label)}", False))
+        note = left.pop(label, None)
+        rest = " "
+        if note is not None:
+            starts = [0] + [x.end() for x in re.finditer("\n", note)]
+
+            def offset(x: int) -> int:
+                line = bisect.bisect_right(starts, x) - 1
+                return lines_at[line] + x - starts[line]
+            found = rc.citations_in(note, "", starts[1:], note=True)
+            cited(found, offset, m.start())
+            rest = blank_spans(note, sorted(c.span for _, c in found))
+        if note is None or WORD.search(rest):             # a note with more than citations
+            events.append((m.start(), 1 << 30, "other", m.start(), None, True))
+    spans.sort()
+    known = blank_spans(body, spans)
+    for m in GROUP.finditer(known):
+        if FOOTNOTE_MARK.fullmatch(m.group(0)):
+            if rc.FOOTNOTE_MARK.fullmatch(m.group(0)):
+                continue
+        elif not MAYBE_CITED.search(m.group(0)):
+            continue
+        events.append((m.start(), 0, "other", m.start(), notation(m.group(0)), False))
+    for m in fences:
+        block, fmt = m.group(0), RAW_FORMAT.search(m.group(0).split("\n", 1)[0])
+        if fmt and fmt.group(1).lower() == "openxml":
+            block = "\n".join(normalize(t) for t, _, _ in raw_paragraphs(block))
+        if first <= m.start() < last:                     # an entry written as a raw block
+            entries += [entry_text(block)] if WORD.search(block) else []
+            continue
+        for g in GROUP.finditer(block):
+            if MAYBE_CITED.search(g.group(0)):
+                events.append((m.start(), 0, "other", m.start(), notation(g.group(0)), False))
+
+    # the words before each place, without those of the citations and marks
+    counted = [m.start() for m in WORD.finditer(FOOTNOTE_MARK.sub(lambda m: " " * len(m.group(0)), known))]
+    parts, before, before_in_note = [], None, False
+    for _, _, kind, a, what, in_note in sorted(events, key=lambda e: e[:4]):
+        if kind == "cited":
+            before = canonical(what, before if in_note == before_in_note else None, rc)
+            before_in_note, what = in_note, before.text
+            if "<" not in what:                          # a page alone, "(S. 45)"
+                before = None
+        elif kind == "other":
+            before = None
+        if what is not None:
+            parts.append(f"{bisect.bisect_left(counted, a)} {what}")
+    return parts + ["reference list: " + e for e in entries], spans
+
+
+DOCX_TEXT = re.compile(r"<w:t(?:\s[^<>]*)?>([^<]*)</w:t>|<w:(tab|ptab|br|cr|noBreakHyphen)\b[^<>]*>"
+                       r"|<w:((?:foot|end)noteReference)\b[^<>]*?w:id=\"(-?\d+)\"|</w:p>")
+
+
+def docx_all_text(path: Path) -> list:
+    """The text of a Word chapter with its tables, footnotes and endnotes and
+    the places of their marks, whatever read_docx() leaves out."""
+    with zipfile.ZipFile(path) as z:
+        names = set(z.namelist())
+        parts = [z.read(n).decode("utf-8", "replace") for n in
+                 ("word/document.xml", "word/footnotes.xml", "word/endnotes.xml") if n in names]
+
+    def piece(m) -> str:
+        if m.group(1) is not None:
+            return html.unescape(m.group(1))
+        if m.group(3):
+            return f" [{m.group(3)} {m.group(4)}] "
+        return "-" if m.group(2) == "noBreakHyphen" else " "
+    return [notation("".join(piece(m) for m in DOCX_TEXT.finditer(part))) for part in parts]
+
+
+def fingerprints(path: Path) -> tuple:
+    """
+    (Wording, Citations) of a chapter file. In a Markdown or text file each
+    citation belongs to the second, also one without brackets in a footnote.
+    In a Word file, whose footnotes and tables read_docx() leaves out, the
+    second is made from the whole text, so that any changed word changes it
+    and an "ebd." is not resolved. A BibTeX file (.bib) is a reference list.
+    """
+    suffix = path.suffix.lower()
+    if suffix == ".bib":
+        entries = entry_text(markdown_text(path))
+        return "none", digest([entries] if entries else [])
+    if suffix == ".docx":
+        return wording(read_chapter(path)), digest(docx_all_text(path))
+    text, chapter = markdown_text(path), read_chapter(path)
+    try:
+        parts, spans = citation_parts(text, chapter.bibliography)
+        without = read_chapter(path, spans)
+        if without.bibliography == chapter.bibliography:
+            return wording(without), digest(parts)
+    except Exception:
+        pass
+    # repeated_citations.py is missing or fails, or the text reads otherwise without
+    # its citations: the whole text, so that no change is hidden
+    return wording(chapter), digest(["text: " + notation(text)])
+
+
+def checked_chapter(path: Path, suffixes: set = CHAPTER_SUFFIXES) -> Path:
     """The chapter argument, or exit 2 if it cannot be opened or is no chapter."""
     try:
         with open(path, "rb"):
@@ -663,7 +988,7 @@ def checked_chapter(path: Path) -> Path:
     except OSError as exc:
         reason = "is a directory" if os.path.isdir(path) else exc.strerror or exc
         fail(f"cannot open {path}: {reason}")
-    if path.suffix.lower() not in CHAPTER_SUFFIXES:
+    if path.suffix.lower() not in suffixes:
         fail(f"expected a .md, .txt or .docx chapter, got "
              f"{path.suffix or 'a file without extension'}: {path}")
     return path
@@ -1005,6 +1330,136 @@ def source_files(arg: str, unchecked: list) -> list:
 
 
 # ---------------------------------------------------------------------------
+# Terms an extract lists as not in the source (--terms)
+# ---------------------------------------------------------------------------
+
+TERMS_LINE = re.compile(r"^\s*(?:[-*+]\s*)?\*\*Terms NOT in(?: the)? source:?\*\*:?\s*(.*)$", re.I)
+QUOTE_HEADING = re.compile(r"^#{2,4}\s+(Q\d+)\b")
+ENDING = 2  # letters by which a source word and a term's word may differ at the end: an inflected form
+STEM = 4    # ... if the shorter of the two has at least this many letters
+
+
+def same_word(term: str, word: str) -> bool:
+    """The term's word, or a form of it: one begins with the other and has at most ENDING letters more."""
+    if term == word:
+        return True
+    short, long = sorted((term, word), key=len)
+    return len(short) >= STEM and long.startswith(short) and len(long) - len(short) <= ENDING
+
+
+def listed_terms(path: Path) -> list:
+    """(entry, term) for each term of the extract's "Terms NOT in source" lists."""
+    found, entry = [], None
+    for n, line in enumerate(read_file_text(path).split("\n"), 1):
+        m = QUOTE_HEADING.match(line)
+        if m:
+            entry = m.group(1)
+            continue
+        m = TERMS_LINE.match(line)
+        if not m:
+            continue
+        value = re.sub(r"\([^()]*\)", " ", m.group(1)).strip().strip("[]")  # a remark in parentheses is no term
+        for part in re.split(r"[,;]", value):
+            term = part.strip().strip("\"'„“”‚‘’«»›‹*_` ")
+            if tokens(normalize(term)):
+                found.append((entry or f"line {n}", term))
+    return found
+
+
+def term_places(term: list, seq: Sequence) -> tuple:
+    """
+    Where the term's words stand in a row in the source: the pages of the
+    places where each word is the term's own or a form of it (same_word),
+    with the forms found; and, for a term of one word, the longer words of
+    the source that begin with it.
+    """
+    n, words = len(term), seq.words
+    hits, forms, longer = [], set(), {}
+    for i in range(len(words) - n + 1):
+        w = words[i]
+        if all(same_word(term[k], words[i + k]) for k in range(n)):
+            hits.append(seq.pages[i])
+            forms.add(" ".join(words[i:i + n]))
+        elif n == 1 and len(term[0]) >= STEM and w.startswith(term[0]):
+            longer.setdefault(w, []).append(seq.pages[i])
+    return hits, forms, longer
+
+
+def pages_note(seq: Sequence, pages: list) -> str:
+    distinct = sorted({p for p in pages if p is not None}, key=lambda p: (len(p), p))
+    if seq.kind != "pdf" or not distinct:
+        return seq.label
+    return f"{seq.label}, PDF page{'s' if len(distinct) > 1 else ''} {', '.join(distinct)}"
+
+
+def check_terms(args: list) -> None:
+    if len(args) < 2 or any(a.startswith("--") for a in args):
+        print(USAGE, file=sys.stderr)
+        sys.exit(2)
+    extract = Path(args[0])
+    try:
+        listed = listed_terms(extract)
+    except (OSError, UnicodeError) as exc:
+        fail(f"cannot read {extract}: {one_line(exc)}")
+    if not listed:
+        fail(f'no "Terms NOT in source" list found in {extract}')
+    terms = [(entry, term, tokens(normalize(term))) for entry, term in listed]
+    vocabulary = {w for _, _, toks in terms for w in toks}
+    seqs, unchecked, unreadable = [], [], []
+    for arg in args[1:]:
+        for f in source_files(arg, unchecked):
+            if f.suffix.lower() in (".md", ".markdown"):
+                continue  # an extract is no source text
+            try:
+                seqs += read_pdf(f, vocabulary, unchecked) if f.suffix.lower() == ".pdf" else read_text(f)
+            except NotChecked as exc:
+                unchecked.append(f"{f} ({exc})")
+            except Exception as exc:
+                unreadable.append(f"{f} ({one_line(exc)})")
+    print(f"Term check for: {extract.name}")
+    print(f"  Terms NOT in source: {len(terms)} in {len({e for e, _, _ in terms})} entries")
+    print(f"  Sources: {', '.join(s.label for s in seqs) or 'none read'}")
+    print()
+    found, inside = [], []
+    for entry, term, toks in terms:
+        for seq in seqs:
+            hits, forms, longer = term_places(toks, seq)
+            if hits:
+                shown = ""
+                if forms != {" ".join(toks)}:
+                    shown = " as " + ", ".join(f'"{f}"' for f in sorted(forms))
+                found.append(f'    {entry} "{term}": {pages_note(seq, hits)}{shown}')
+            elif longer:
+                few = sorted(longer)[:4]
+                inside.append(f'    {entry} "{term}": only in ' + ", ".join(f'"{w}"' for w in few)
+                              + (" and others" if len(longer) > len(few) else "")
+                              + f" ({pages_note(seq, [p for w in few for p in longer[w]])})")
+    if found:
+        print("Listed as not in the source, but the source has them (correct the list or the entry):")
+        print("\n".join(found))
+    elif seqs:
+        print("✅ No listed term found in the source text")
+    if inside:
+        print()
+        print("Only as the beginning of a longer word (no finding: check whether the list means that word):")
+        print("\n".join(inside))
+    if (found or inside) and any(s.kind == "pdf" for s in seqs):
+        print()
+        print("A PDF page is the viewer's page index, which may differ from the printed page number.")
+    for title, items in (("Could not be read", unreadable), ("Not checked", unchecked)):
+        if items:
+            print()
+            print(f"{title}:")
+            for item in items:
+                print(f"    {item}")
+    if unreadable or not seqs:
+        if not seqs:
+            print("Error: no source text to look the terms up in", file=sys.stderr)
+        sys.exit(2)
+    sys.exit(1 if found else 0)
+
+
+# ---------------------------------------------------------------------------
 # Matching
 # ---------------------------------------------------------------------------
 
@@ -1150,6 +1605,22 @@ def main() -> None:
             sys.exit(2)
         print(word_count(read_chapter(checked_chapter(Path(rest[0])))))
         sys.exit(0)
+    if "--wording" in args:
+        # the fingerprints alone, for each file given: no sources needed
+        rest = [a for a in args if a != "--wording"]
+        if not rest or args.count("--wording") != 1 or any(a.startswith("--") for a in rest):
+            print(USAGE, file=sys.stderr)
+            sys.exit(2)
+        for a in rest:
+            words, cited = fingerprints(checked_chapter(Path(a), CHAPTER_SUFFIXES | {".bib"}))
+            print(f"Wording: {words}  {a}")
+            print(f"Citations: {cited}  {a}")
+        sys.exit(0)
+    if "--terms" in args:
+        if args.count("--terms") != 1:
+            print(USAGE, file=sys.stderr)
+            sys.exit(2)
+        check_terms([a for a in args if a != "--terms"])
     # the other chapters, for A.2 of checklists/consistency.md: the paths after --chapters
     other_args = None
     if "--chapters" in args:
@@ -1267,6 +1738,9 @@ def main() -> None:
     if other_args is not None:
         print(f"  Other chapters: {len(others)}" + (f" ({', '.join(s.label for s in others)})" if others else ""))
     print(f"  {word_count(chapter)}")
+    words_now, cited_now = fingerprints(chapter_path)
+    print(f"  Wording: {words_now} (fingerprint of the text without citations; --wording prints both for a file)")
+    print(f"  Citations: {cited_now} (fingerprint of the citations in order and of a reference list in the file)")
     if chapter.bibliography:
         first, last = chapter.bibliography
         print(f"  Not counted: the bibliography, " + (f"{chapter.unit}s {first}-{last}" if last

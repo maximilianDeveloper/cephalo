@@ -57,10 +57,10 @@ Paraphrase (structural):
 ### Tier 2: Convert number formats
 
 - "seven of ten" → "70%"
-- "approximately two-thirds" → "approximately 67%"
+- "a quarter" → "25%"
 - "in the past ten years" (source published 2025) → "between 2015 and 2025" (count from the source's publication year, not from today)
 
-No information loss, reliably reduces plagiarism software hits.
+Keep the precision of the source: "approximately two-thirds" is not "67%". A converted number alone is no paraphrase; the sentence around it needs Tier 1 or 3 as well.
 
 ### Tier 3: Preserve term, rewrite the surrounding prose
 

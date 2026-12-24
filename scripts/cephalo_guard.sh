@@ -1,35 +1,96 @@
 #!/bin/sh
 # Runs the cephalo guard (scripts/cephalo_guard.py, beside this file) for the
 # hook command of .claude/settings.json, which templates/claude_settings.json
-# holds: with py on Windows, otherwise with python3, and not at all without
-# Python, so that a missing Python never stops a tool call. The guard reads
-# the hook's JSON from stdin and prints its answer; this script always exits 0.
+# holds: with py -3 (on Windows), python3 or python, the first that runs it.
+# Without a working Python the call passes, so that a missing Python never
+# stops one, with a note to the user once per session. The guard reads the
+# hook's JSON from stdin and prints its answer; this script always exits 0.
 # An Edit, MultiEdit or Write of a file inside the project that no rule of the
 # guard concerns passes here, without a Python start (the fast path below);
 # every other call goes to the guard with its input unchanged. A rule that
 # comes to concern such a file needs its exclusion in harmless() too.
 g="${0%/*}/cephalo_guard.py"
-[ -f "$g" ] || exit 0
 # Every rule off (CEPHALO_GUARD_OFF=all): no Python start. Any other value,
 # such as a list of rules, is read by the guard.
 case "${CEPHALO_GUARD_OFF:-}" in [Aa][Ll][Ll]) exit 0 ;; esac
 
-# The interpreter, in py and pv: py -3 on Windows, otherwise python3; false
-# without one.
-interpreter() {
-    if [ "$OS" = Windows_NT ] && command -v py >/dev/null 2>&1; then
-        py=py pv=-3
-    elif command -v python3 >/dev/null 2>&1; then
-        # macOS without the Command Line Tools: /usr/bin/python3 only offers to
-        # install them, in a dialog, on every call.
-        if [ "$(command -v python3)" = /usr/bin/python3 ] && [ "$(uname -s)" = Darwin ] &&
-            ! xcode-select -p >/dev/null 2>&1; then
-            return 1
-        fi
-        py=python3 pv=''
+# The input to the guard, run by the interpreter $1 (with the option $2): false
+# if that is missing or did not run it. The guard itself always exits 0, so its
+# run is the test of the interpreter, which costs no second Python start.
+run_guard() {
+    if [ "$1" = py ]; then
+        command -v py >/dev/null 2>&1 || return 1
     else
-        return 1
+        w=$(command -v "$1" 2>/dev/null) || return 1
+        case $w in
+            # macOS without the Command Line Tools: /usr/bin/python3 only offers
+            # to install them, in a dialog, on every call.
+            /usr/bin/python3)
+                if [ "$(uname -s)" = Darwin ] && ! xcode-select -p >/dev/null 2>&1; then return 1; fi ;;
+            # Windows: in this folder also lies the placeholder that only names
+            # the Microsoft Store: tried first, so that no word of it is taken
+            # for the guard's answer.
+            *[Ww]indows[Aa]pps*) "$1" -c '' >/dev/null 2>&1 </dev/null || return 1 ;;
+        esac
     fi
+    if [ -n "$nostdin" ]; then
+        "$1" ${2:+"$2"} -I -S "$g"
+    else
+        # unchanged (but for trailing line ends, which the shell drops and JSON
+        # does not need), the interpreter at the pipe's end, where the shell
+        # starts it without a subshell of its own
+        printf '%s' "$json" 2>/dev/null | "$1" ${2:+"$2"} -I -S "$g"
+    fi
+}
+
+# Runs the guard; if nothing can, says so.
+guard() {
+    if [ -f "$g" ]; then
+        if [ "$OS" = Windows_NT ] && run_guard py -3; then return 0; fi
+        if run_guard python3 || run_guard python; then return 0; fi
+        why='no working Python 3.9 or later was found'
+        for t in python3 python py; do
+            [ "$(command -v "$t" 2>/dev/null)" != /usr/bin/python3 ] || [ "$(uname -s)" != Darwin ] ||
+                xcode-select -p >/dev/null 2>&1 || continue
+            if "$t" -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1 </dev/null; then
+                why="scripts/cephalo_guard.py does not run with $t"
+                break
+            fi
+        done
+    else
+        why='scripts/cephalo_guard.py is missing'
+    fi
+    note
+}
+
+# The guard's own form of a note to the user (note() there), once per session:
+# a file per session in the guard's state folder (_state_dir() there) keeps
+# that it was shown. Where that folder cannot be used, it is shown every time.
+note() {
+    h=$json
+    [ -z "${BASH_VERSINFO:-}" ] || command eval 'h=${json:0:8192}' 2>/dev/null
+    t=nosession
+    case $h in
+        *'"session_id":'*)
+            t=${h#*'"session_id":'}
+            t=${t#*'"'}
+            t=${t%%'"'*} ;;
+    esac
+    case $t in '' | *[!A-Za-z0-9_-]*) t=nosession ;; esac
+    [ "${#t}" -le 100 ] || t=nosession
+    d=${CEPHALO_GUARD_STATE_DIR:-}
+    if [ -z "$d" ] && u=$(id -u 2>/dev/null); then d=${TMPDIR:-/tmp}/cephalo-guard-$u; fi
+    if [ -n "$d" ]; then
+        (umask 077 && mkdir "$d") 2>/dev/null
+        # only a real folder of this user
+        # shellcheck disable=SC3067 # dash, bash and macOS's sh know -O
+        if [ -d "$d" ] && [ ! -L "$d" ] && [ -O "$d" ]; then
+            t=$d/note-start-$t.txt
+            if [ -e "$t" ] || [ -L "$t" ]; then return 0; fi
+            (umask 077 && set -C && : > "$t") 2>/dev/null
+        fi
+    fi
+    printf '{"systemMessage": "cephalo guard: %s; nothing was checked."}' "$why"
 }
 
 # r with each // as /
@@ -161,8 +222,10 @@ harmless() {
 # No stdin (fd 0 closed, which a copy to fd 3 finds): the guard reads none and
 # says so, as before; bash's $(cat) would wait on its own pipe there. (Not
 # 'if ! ...': bash takes a failed redirection there for a success.)
+json='' nostdin=''
 if { :; } 2>/dev/null 3<&0; then :; else
-    interpreter && "$py" ${pv:+"$pv"} -I -S "$g"
+    nostdin=1
+    guard
     exit 0
 fi
 # The input, read whole: bash reads $(< /dev/stdin) itself (5.2 without even a
@@ -170,7 +233,6 @@ fi
 # reads it byte by byte, one system call each, slow in Git Bash for a large
 # Write. (bash: BASH_VERSINFO, an array, which no environment sets; 'command
 # eval', which would not end another shell on an error.)
-json=''
 [ -z "${BASH_VERSINFO:-}" ] || command eval 'json=$(< /dev/stdin)' 2>/dev/null
 [ -n "$json" ] || json=$(cat)
 # The checks in bytes (bash matches a UTF-8 text 2 to 3 times slower), the
@@ -181,9 +243,5 @@ if harmless; then
     exit 0
 fi
 if [ -n "$lcset" ]; then LC_ALL=$lc; else unset LC_ALL; fi
-# The input to the guard unchanged (but for trailing line ends, which the
-# shell drops and JSON does not need), the interpreter at the pipe's end, where
-# the shell starts it without a subshell of its own.
-interpreter || exit 0
-printf '%s' "$json" 2>/dev/null | "$py" ${pv:+"$pv"} -I -S "$g"
+guard
 exit 0

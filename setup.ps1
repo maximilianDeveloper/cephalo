@@ -289,6 +289,66 @@ function Install-GuardSettings([string]$Dir) {
     Write-Host "  + $Rel" -ForegroundColor Green
 }
 
+function Find-GuardShell {
+    # The shell Claude Code runs a hook command in: on Windows Git Bash, never
+    # the bash.exe of WSL in System32, elsewhere sh. "" without one.
+    if ($env:OS -ne "Windows_NT") {
+        $Sh = Get-Command sh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($Sh) { return $Sh.Source }
+        return ""
+    }
+    $Candidates = @()
+    if ($env:CLAUDE_CODE_GIT_BASH_PATH) { $Candidates += $env:CLAUDE_CODE_GIT_BASH_PATH }
+    $Git = Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($Git) {
+        # ...\Git\cmd\git.exe, ...\Git\bin\git.exe or ...\Git\mingw64\bin\git.exe
+        $Up = [System.IO.Path]::GetDirectoryName($Git.Source)
+        for ($i = 0; $i -lt 2; $i++) {
+            $Up = [System.IO.Path]::GetDirectoryName($Up)
+            if (-not $Up) { break }
+            $Candidates += "$Up\bin\bash.exe"
+        }
+    }
+    foreach ($Base in @($env:ProgramFiles, ${env:ProgramFiles(x86)})) { if ($Base) { $Candidates += "$Base\Git\bin\bash.exe" } }
+    if ($env:LOCALAPPDATA) { $Candidates += "$($env:LOCALAPPDATA)\Programs\Git\bin\bash.exe" }
+    foreach ($c in $Candidates) { if ([System.IO.File]::Exists($c)) { return $c } }
+    return ""
+}
+
+function Get-GuardState {
+    # A test call through scripts/cephalo_guard.sh, as Claude Code's hook sends
+    # one: an echo into a file, which rule S1 stops. "active", or why
+    # nothing is checked. It changes no file of the project and never stops
+    # setup. Mirrors probe_guard in setup.sh.
+    if (-not [System.IO.File]::Exists((Resolve-ProjectPath "scripts\cephalo_guard.sh"))) { return "scripts/cephalo_guard.sh is missing" }
+    $Shell = Find-GuardShell
+    if (-not $Shell) { return "Git Bash was not found, which runs it (Git for Windows)" }
+    $Call = '{"session_id":"setup-' + $PID + '","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"echo test > notes.md"}}'
+    # Windows PowerShell turns a native command's stderr into an error record,
+    # which would end the script under "Stop".
+    $ErrorActionPreference = "Continue"
+    $SavedDir = $env:CLAUDE_PROJECT_DIR
+    $SavedOff = $env:CEPHALO_GUARD_OFF
+    $Out = ""
+    $Pushed = $false
+    try {
+        Push-Location -LiteralPath $script:ProjectRoot
+        $Pushed = $true
+        $env:CLAUDE_PROJECT_DIR = $script:ProjectRoot
+        $env:CEPHALO_GUARD_OFF = $null
+        $Out = ($Call | & $Shell -c 'exec sh scripts/cephalo_guard.sh' 2>$null) -join ""
+    } catch {
+        $Out = ""
+    } finally {
+        $env:CLAUDE_PROJECT_DIR = $SavedDir
+        $env:CEPHALO_GUARD_OFF = $SavedOff
+        if ($Pushed) { Pop-Location }
+    }
+    if ($Out -cmatch 'cephalo guard S1') { return "active" }
+    if ($Out -cmatch 'cephalo guard: (.+?); nothing was checked') { return $Matches[1] }
+    return "a test call was not stopped"
+}
+
 function Resolve-CephaloConfiguration {
     # Normalize + validate WorkType/Structure/Scaffolding (script scope).
     # Accept both the interactive menu strings (e.g. "Flat (single directory,
@@ -527,7 +587,7 @@ if ($Target -ne "") {
 
 if (-not $NonInteractive) {
     if ($WorkType -eq "") {
-        $WorkType = Ask-Choice "What kind of work is this?" @(
+        $WorkType = Ask-Choice "What kind of work is this? (A bachelor thesis with data of your own, such as a survey: choose Master thesis)" @(
             "Seminar paper",
             "Presentation",
             "Bachelor thesis",
@@ -657,6 +717,9 @@ if ($Target -ne "") {
                     }
                 } else {
                     Write-Host "Refusing to copy into non-empty directory in non-interactive mode." -ForegroundColor Red
+                    Write-Host "  Nothing was changed. Name a folder that does not exist yet or is empty, and put your own" -ForegroundColor Red
+                    Write-Host "  files into the new project afterwards. To update a project that is already there, run" -ForegroundColor Red
+                    Write-Host "  .\setup.ps1 without -NonInteractive: it then asks before it copies." -ForegroundColor Red
                     exit 2
                 }
             }
@@ -953,6 +1016,14 @@ if ($Structure -match "^Multi-project") {
     # read the settings of the folder above it.
     foreach ($p in @("01_Proposal", $MainName, "03_Defense")) { Install-GuardSettings $p }
 }
+$GuardState = Get-GuardState
+if ($GuardState -ne "active") {
+    Write-Host "  ! cephalo guard: installed, but inactive ($GuardState)" -ForegroundColor Yellow
+} elseif ($GuardMerge.Count -gt 0) {
+    Write-Host "  ! cephalo guard: works here, but the settings kept above do not run it" -ForegroundColor Yellow
+} else {
+    Write-Host "  + cephalo guard: active (a test call was stopped)" -ForegroundColor Green
+}
 
 # ==========================================================
 # Git setup (always)
@@ -1145,6 +1216,14 @@ if ($GuardMerge.Count -gt 0) {
     Write-Host "   $($GuardMerge -join ' ')" -ForegroundColor Yellow
     Write-Host "   To use it, merge the hooks of templates\claude_settings.json into them" -ForegroundColor Yellow
     Write-Host "   (docs\scripts.md, `"cephalo guard`")." -ForegroundColor Yellow
+    Write-Host ""
+}
+
+if ($GuardState -ne "active") {
+    $stepNo++
+    Write-Host "$stepNo. The cephalo guard is installed, but inactive: $GuardState." -ForegroundColor Yellow
+    Write-Host "   A project works without it. The guard needs Python 3.9 or later (python.org);" -ForegroundColor Yellow
+    Write-Host "   run setup again afterwards to test it (docs\scripts.md, `"cephalo guard`")." -ForegroundColor Yellow
     Write-Host ""
 }
 
