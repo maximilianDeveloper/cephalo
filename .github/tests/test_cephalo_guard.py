@@ -3645,6 +3645,29 @@ class TestWorkLimits(Base):
         return g.evaluate(payload(tool, tin, event, cwd=self.root, session=session),
                           env(root=self.root, state=self.state, **kw))
 
+    def assert_linear(self, command, n, **kw):
+        """The time for command(n) against that for command(n // 4): about 4 times as long when it grows with
+        the input, about 16 times when it grows with its square. The ratio holds on a slow machine too, where a
+        limit in seconds that still catches the square was too short (3.0 s: 3.6 s on an older Mac). The guard's
+        own deadline is off meanwhile: it would cut the longer time short. Each time is the shortest of up to
+        three, so that a pause of the machine does not count."""
+        import time
+
+        def once(size):
+            t = time.perf_counter()
+            self.call('Bash', {'command': command(size)}, 'lim-linear', **kw)
+            return time.perf_counter() - t
+        deadline, g.DEADLINE_S = g.DEADLINE_S, 600.0
+        try:
+            short = long = float('inf')
+            for _ in range(3):
+                short, long = min(short, once(n // 4)), min(long, once(n))
+                if long < 8 * short:
+                    return
+        finally:
+            g.DEADLINE_S = deadline
+        self.fail('%.2f s for %d, %.2f s for %d: more than linear' % (short, n // 4, long, n))
+
     def test_a_script_is_read_once_per_call(self):
         self.put('s.sh', 'echo x > /tmp/out.txt\n' + 'sh s.sh\n' * 2000)
         reads, orig = [], g._read_regular
@@ -3709,22 +3732,17 @@ class TestWorkLimits(Base):
         self.assertGreaterEqual(strings, 10240 // 1024)           # strings, every 1024
 
     def test_unclosed_heredocs_and_long_pipelines_are_linear(self):
-        import time
-        for cmd in ('EOF\n' + 'cat <<EOF\n' * 20000, 'echo a' + ' | cat' * 30000, '{ ' * 8000 + 'ls' + '; } > f' * 8000):
-            t = time.monotonic()
-            self.call('Bash', {'command': cmd}, 'lim-3')
-            self.assertLess(time.monotonic() - t, 3.0)          # 20 s and more before
+        self.assert_linear(lambda n: 'EOF\n' + 'cat <<EOF\n' * n, 8000)          # its square before: 20 s and more for 20000
+        self.assert_linear(lambda n: 'echo a' + ' | cat' * n, 30000)
+        self.assert_linear(lambda n: '{ ' * n + 'ls' + '; } > f' * n, 8000)
         segs, pipes, bodies = g.parse('cat <<A\nx\nA\ncat <<-B\n\ty\n\tB\ncat <<A\nz')
         self.assertEqual(bodies, ['x', '\ty', 'z'])             # closed, tabbed, unclosed (the rest)
 
     def test_many_redirects_are_linear(self):
-        import time
-        for cmd, plat in (('cat' + ' -' * 8192 + ' >b' * 8192, 'posix'),
-                          ('cat' + ' -' * 8192 + ' >_scratch/b' * 8192, 'posix'),
-                          ('cmd //c ' + "'a>b' " * 40000, 'windows')):
-            t = time.monotonic()
-            self.call('Bash', {'command': cmd}, 'lim-7', plat=plat)
-            self.assertLess(time.monotonic() - t, 3.0)          # 2 to 10 s before: the writer was looked up per redirect
+        # 2 to 10 s before: the writer was looked up per redirect
+        self.assert_linear(lambda n: 'cat' + ' -' * n + ' >b' * n, 8192)
+        self.assert_linear(lambda n: 'cat' + ' -' * n + ' >_scratch/b' * n, 8192)
+        self.assert_linear(lambda n: 'cmd //c ' + "'a>b' " * n, 40000, plat='windows')
 
     def test_find_pattern_longer_than_a_file_name_is_not_compiled(self):
         seen, orig = [], g.fnmatch

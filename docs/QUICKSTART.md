@@ -38,7 +38,7 @@ After running the setup script, your project directory should contain:
 - A `.git` directory (Git initialized)
 - `.gitignore` and `.gitattributes`
 
-Open the project directory in Claude Code (desktop app or CLI).
+Open the project directory in Claude Code (desktop app or CLI): the folder that setup created, not the one above it and not the cephalo folder you downloaded, unless you set the project up in it.
 
 For multi-project setups: open the **sub-project** you're currently working on (e.g., `01_Proposal/`), not the root directory. Otherwise Claude sees all three projects at once, which is confusing.
 
@@ -106,7 +106,9 @@ For a bachelor thesis with data of your own (a survey, interviews), take the mas
 
 Open the chosen workflow file once to understand the phase structure. Then start a chat for the first chapter.
 
-If your workflow uses an orchestrator (all except seminar paper and presentation), start each chat as that orchestrator, in a terminal in the project folder: `claude --agent orchestrator` (flat), `claude --agent orchestrator-longform` (long-form, and the proposal and main-work sub-projects) or `claude --agent orchestrator-defense` (defense sub-project). The chat then is the orchestrator: it calls the specialist agents itself and puts its questions to you. The long-form trial runs went this way. You can also ask Claude in a running chat to invoke the orchestrator; it then runs as a subagent, and whether it can call the other agents there depends on your version of Claude Code. Those runs did not cover that way. If the orchestrator reports that it cannot call other agents, start the chat with `claude --agent`.
+If your workflow uses an orchestrator (all except seminar paper and presentation), start each chat as that orchestrator, in a terminal in the project folder: `claude --agent orchestrator` (flat), `claude --agent orchestrator-longform` (long-form, and the proposal and main-work sub-projects) or `claude --agent orchestrator-defense` (defense sub-project). The chat then is the orchestrator: it calls the specialist agents itself and puts its questions to you. This is the way for a whole work; the long-form trial runs went this way.
+
+You can also ask Claude in a running chat to invoke the orchestrator, which then runs as a subagent. With Claude Code 2.1.358 it called the other agents there too, and its questions came through the main chat. In the desktop app (the same version, on a Mac) your answer went to a newly started orchestrator, with the conversation so far retold to it, so that something of it can get lost. Each was one short try, not a whole run. If the orchestrator reports that it cannot call other agents, start the chat with `claude --agent`.
 
 For a seminar paper or a presentation there is no orchestrator: name the workflow file and the step in your first message (for example "I am following `workflows/seminar_2agent.yaml`; today chapter 2, steps 1 to 3"). Claude in the chat then calls the agents itself, as the workflow's `main_session` block says.
 
@@ -180,6 +182,8 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 **`Error: python-docx not installed.`** (or `ModuleNotFoundError: No module named 'docx'`) — the Python utility scripts need their dependencies. From the project root: `pip install -r requirements.txt`. If you installed `docx` instead, that is a different, abandoned package: run `pip uninstall docx`, then `pip install python-docx`.
 
 **Usage is billed to an API account, not to your subscription** (or `This organization has been disabled`, although your subscription is active) — the environment variable `ANTHROPIC_API_KEY` is set. Claude Code outside the desktop app then uses that key: in an interactive session once you approve it, with `claude -p` always. In a session, `/status` shows which login is in use. To use your subscription, remove the variable (on Windows from the user or system environment variables and from your PowerShell profile, `$PROFILE`; on macOS and Linux, the `export ANTHROPIC_API_KEY=…` line from your shell profile, such as `~/.zshrc` or `~/.bashrc`) and open a new terminal. While the variable is still set, "Use custom API key" in `/config` turns the key off for interactive sessions; `claude -p` still uses it.
+
+**`Agent type 'orchestrator' not found`** (or another agent's name) — Claude Code was opened on the wrong folder, usually the one above the project. Open the project folder itself, the one with `.claude/` and `workflows/` in it (multi-project: one of the sub-projects in it), and start a new chat there.
 
 **Setup finishes but no workflow is mentioned** — check the script output. The last lines name the active workflow. Invalid arguments make the script exit with an error message naming the valid options — fix the argument and re-run.
 
