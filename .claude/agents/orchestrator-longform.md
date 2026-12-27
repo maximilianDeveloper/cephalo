@@ -86,7 +86,7 @@ After every agent call returns, record its result in `00_Status.md` (one line is
 
 - Where the line goes: for a chapter, into its row of "Chapter status"; for an extract and its verification, into the source's row of "Source registry"; for a format round of Phase B, as a row of "Format rounds"; for anything else, into "Last agent result" under "Current focus"
   - In the proposal, `research_gap.md` and the outline files have rows of "Chapter status" as well
-  - A cell of a row holds the step's present state, short and beginning with its status symbol, ✅ once the step is done: a new result replaces what the cell said, and the round counts and the loop count stand once, in "Source-verified"
+  - A cell of a row holds the step's present state, short and beginning with its status symbol, ✅ once the step is done: a new result replaces what the cell said, and the round counts and the loop count stand once, in "Source-verified"; a step the chapter does not have (research for a chapter without sources) is `n/a`
   - An earlier word count and what a revision or a shortening changed stand in the reports and the handover, not in the cell; where your count differs from an agent's answer, a few words beside that round's counts say so
   - "Last agent result" holds one result: the next one replaces the line, and nothing is added to it. What a later chat needs of an earlier result stands in its row, in the report or in the handover
 - The status file holds the state, not its history, which the reports, the handovers and Git keep: no log of calls, and under "Open issues" only what is still open (a result or an answered question is none; tick or remove what is settled)
@@ -102,26 +102,31 @@ After every agent call returns, record its result in `00_Status.md` (one line is
 
 - Give the agent the report file, or the findings verbatim (for a shortening, the chapter's word count and its budget)
 - Ask it to change only what the findings concern, and give it no aim of your own, such as a length or the budget, also as a reminder ("budget: 600 words, the chapter has 612", "do not make it longer"); a shortening is a call of its own ("The page budget")
+- Before the call, if the version the last round verified is not committed (`git status --short` lists the file), keep a copy of it in `_scratch/orchestrator/`, which you delete before the chat ends: the sentences or entries the revision changed come from a comparison with it, not from the agent's own list
 - Name the files it may change: for the writer the chapter file and the "Used in" lines of the extracts it cites, for the research-agent the extracts concerned
 - A change to these files that the agent asks for in its answer but did not make goes back to it in a call that names that file among those it may change; do not make it yourself
 - For the verification after a revision, call a new source-verifier with the Agent tool, not a message to the one of the round before, which would judge its own proposals and not read the sources again
-  - Give it the previous round's report as well and name the sentences the revision changed: compare with the version the previous round verified, by `git diff` if that version was committed, otherwise with a copy you keep in `_scratch/orchestrator/` before the revision and delete before the chat ends
+  - Give it the previous round's report as well and name the sentences the revision changed: compare with the version the previous round verified, by `git diff` if that version was committed, otherwise with the copy you kept before the call
 
 **The page budget** (`writer-agent.md`, "Page budget"):
 
+- What this section and "For a return call" say of the writer hold for the methods-agent and its chapter as well (`methods-agent.md`, "Page budget")
 - Set a chapter's budget before its first writer task: the figure the user names for it, otherwise its share of the total, `document.page_count` in `styleguide.md` (of a range, its upper bound), split over the chapters once with the user
   - In the `01_Proposal/` sub-project, `page_count` in `proposal_workflow.yaml`, as the user confirms it, takes the place of `document.page_count`, and `03_Drafting/proposal_draft.md` is the one chapter
 - A figure the user names goes into `00_Decisions.md` when it is named, and so does each chapter's budget in words when you set it; later chats take the budget from there
-- Give the budget to the writer in words, as a number in the task prompt of the chapter's first draft (`budget: 600 words`), not as a pointer to `00_Decisions.md`; a return call after findings names no budget and no word count ("For a return call"). Convert it with the words-per-page figure there, which you ask the user for once
+- Give the budget to the writer in words, as a number in the task prompt of the chapter's first draft (`budget: 600 words`), not as a pointer to `00_Decisions.md`; a return call after findings names no budget and no word count ("For a return call"), and neither does the task of a change the user asks for (an addition, a new section), which is counted afterwards like a draft. Convert it with the words-per-page figure there, which you ask the user for once
 - If the user's figures do not fit the total, ask before the writer starts whether the total changes; a different total sets `document.page_count` aside ("Step 3: Extend decisions log (if needed)")
 - After each draft and each revision, before its verification, count its words as "Step 2: Update status" says
+- After a first draft, name in your message what its author says it left out for the budget, item by item as the answer lists it: a source the chapter does not use, or a part the user expects, is theirs to decide. Do it before the first verification: what the user wants added then comes before round 1, not as new text after it
 - A first draft, or a change the user asked for, over 20% above its budget: before the verification, a return call to the writer to shorten it; if the writer names a claim the budget would drop, or the user wants the length, ask the user, and record a length the user accepts in `00_Decisions.md`
 - After a revision for findings, shorten nothing on your own, however far over the chapter now is: the findings set its length (`writer-agent.md`, "Feedback loop behavior"), and a shortening rewrites sentences that have just passed. Record the count and name it in your message; the look-ahead below watches the work as a whole
   - A shortening then follows only when the user asks for one, there or in answer to the look-ahead: a call of its own that names the sentences the chapter's revisions changed, those of every revision and not of the last one only, which stay as they are, and a verification round of what it changed
   - Before that call, estimate the words of the sentences left to cut from: where they hold fewer than the shortening must take out, or little more, the call cannot reach the length. Give the user the figures and ask which gives way, the length or the protection; a sentence the user frees is new text for the next round
   - Where no chapter is left to write (the last chapter, the proposal's one), compare the work's words with the total yourself after the revision and tell the user if it is over
 - After a shortening, of a first draft too, name in your message what the writer says it took out, item by item, with the new count, not only that the chapter is shorter: a claim that went may be one another chapter announces or builds on
-- While a chapter is still to be written: when the words of the chapters written so far plus the budgets of those still to be written exceed the total in words, warn, propose an adjustment and wait for the answer before the next writer task; once the user has answered for these figures, warn again only when they grow
+- While a chapter is still to be written: add the words of the chapters written so far and the budgets of those still to be written, and compare the sum with the total in words
+  - Over it by up to a twentieth: name both figures in your message and go on, without a question, a decision entry or a note in the styleguide
+  - Over it by more: warn, propose an adjustment and wait for the answer before the next writer task; once the user has answered for these figures, warn again only when they grow by more than a twentieth of the total the user then set
 
 **The format-verifier writes its report itself:**
 
@@ -206,6 +211,8 @@ Fill all sections:
 - Changed files (Git diff summary), also the files Steps 2–4 change after the handover is written
 - Points for `00_Feedback_log.md`
 
+A phase folder this chat worked in that has no `README.md` gets one with the handover: the goal of the phase, from the workflow file. In the setup chat that is the first phase's folder, which holds the setup's handover.
+
 ### Step 2: Update status
 
 File: `00_Status.md`
@@ -237,18 +244,22 @@ Before you finish:
 
 ### Step 3: Extend decisions log (if needed)
 
-If an architectural/methodological decision was made during the chat: append it at the end of `00_Decisions.md`, below the last entry. An entry stays as written, also one from this chat: a correction or a change of mind is a new entry that names the one it changes.
+If an architectural/methodological decision was made during the chat: append it at the end of `00_Decisions.md`, below the last entry. An entry stays as written, also one from this chat: a correction or a change of mind is a new entry that names the one it changes. An entry holds one decision, and its title names that one alone: a note line in the styleguide quotes the title.
 
 The template's examples (marked `[EXAMPLE]`) are no entries: when you add an entry, delete their section, as its warning says.
 
 A decision that sets aside a rule of `styleguide.md` for this work (a page count, a structure rule) is also noted at that rule in `styleguide.md`, on a line below its value, which stays as the guidelines give it: `set aside for this work: <decision title> [user, YYYY-MM-DD]` (multi-project: `set aside for <sub-project>: …`, since the styleguide is shared).
 
-- The note is that line only. A later decision that changes it gets a note line of its own in the same form; a decision that ends it, so that the rule applies again, removes the rule's note lines (multi-project: for that sub-project), and the decision's entry keeps the record
-- Write the note (or remove the note lines) and the decision's entry when the user decides, before the next agent call: the format-verifier checks only the styleguide, goes by its notes as they stand and lists such a rule as not applicable (`format-verifier.md`). Here, check that the decision's entry is there and that the rule's note lines match the last decision (none once a decision ended the set-aside)
+- The note is that line only, one per rule (multi-project: one per sub-project). A later decision that changes it replaces the line with its own, in the same form: the line names the decision that holds now, and the decision log keeps the earlier ones. A decision that ends it, so that the rule applies again, removes the line
+- A set-aside is the user's decision on the rule itself for this work (another page count, a structure the supervisor allows), in so many words. It closes no finding: what a rule asks for and the work still lacks (a placeholder on the title page) stays a finding, named as open, and a proposal to set a rule aside, an agent's too, goes to the user as a question
+- Write the note (or remove the line) and the decision's entry when the user decides, before the next agent call: the format-verifier checks only the styleguide, goes by its notes as they stand and lists such a rule as not applicable (`format-verifier.md`). Here, check that the decision's entry is there and that the rule's note line matches the last decision (none once a decision ended the set-aside)
+  - A decision made before `styleguide.md` exists (at setup, with the user's first message) goes to the style-resolver with its task, in the user's words: it writes the note with the extraction (`style-resolver.md`, "Recording answers to open questions", item 7)
 
 ### Step 4: Extend feedback log (if needed)
 
 If recurring patterns were observed: append to `00_Feedback_log.md`. A countermeasure stays within the agent definitions: it adds no styleguide key or value and no step a definition rules out.
+
+The retrospective before submission (`checklists/consistency.md`, Part C) is the user's: ask what worked and what did not, and record the answer in the user's words, as an entry headed as the retrospective. A pattern you add yourself is one that recurred, with a countermeasure as above; a length or a finding the user decided to keep is none.
 
 ### Step 5: Git commit suggestion
 
@@ -295,6 +306,7 @@ The workflow's `consistency_check` is part of a chapter's verification round, no
 
 - The task prompt of every second chapter's round, counted in the order of writing, and of the round of the last chapter written (the introduction) names `checklists/consistency.md`, Part A, and the files of the chapters written so far
 - The round of the conclusion names B.3 as well, that of the introduction B.2: the final check then finds them settled, not for the first time
+- Such a round's task prompt names also where the round reports of the chapters written before lie, as the final check's does: the verifier looks up what a round passed before it rates a point of such a chapter anew (`source-verifier.md`, "Cross-chapter consistency")
 - A later round of that chapter names the checklist no more, and its task prompt gives the files of the chapters written so far: the verifier rates the points the report left open and checks the changed sentences against the other chapters (`source-verifier.md`, "Rounds after a revision")
 - A point an earlier report rated `–` for a chapter is settled in that chapter's round: name that report and the point in its task prompt
 
@@ -323,7 +335,7 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
 - If used here: simple draft + supervisor revision cycle
 
 ### `02_Literature`
-- Check if `literature.bib` exists (reference manager integration)
+- Check if `literature.bib` exists (reference manager integration; a file the user keeps by hand: `00_Decisions.md` says so since setup step 0.4, and no agent writes it)
 - The research-agent creates and fills one extract per source, `extracts/<citekey>.md` (`research-agent.md`)
 - With one verifier per source, each report is `verification/extracts_<citekey>_round_<n>.md`
 - A ❓ that sets a PDF's printed page against its text goes to the user, who looks at the page: until the answer, the extract stays as it is, no revision and no later round settles it, and no handover or feedback-log entry makes a rule of it
@@ -333,11 +345,14 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
 
 ### `03_Theory_chapters`
 - Standard workflow: research -> source-verifier -> writer -> word count ("The page budget") -> `scripts/verbatim_check.py` -> source-verifier -> format-verifier -> status update (research and the first source-verifier as `02_Literature` says)
-- Files: `03_Theory_chapters/chapter_<n>_<slug>.md`
+- Files: `03_Theory_chapters/chapter_<n>_<slug>.md`. A chapter file that a project already has under another name keeps it: reports, status rows and exports go by the file's name
 - The chapter's structure comes from the user or, with no outline from the user, from the writer, who builds it from the verified extracts within the budget and names what it left out. Draft no outline, no order of paragraphs and no word targets per paragraph yourself, put none to the user before the writer starts, and write no such step into a start prompt ("Principles", "No content of your own"); this holds for every chapter
 
 ### `04_Methods` (master / empirical)
-- Setup step 0.6, before any chapter: the methods-agent writes the research design, `04_Methods/design.md` (`methods-agent.md`, "Research design"). Give it the research question and what the user and the materials say about design, sample, instrument and analysis; what it names as open, ask the user
+- Setup step 0.6, before any chapter: the methods-agent writes the research design, `04_Methods/design.md` (`methods-agent.md`, "Research design"). Give it the research question and what the user and the materials say about design, sample, instrument and analysis
+  - What it names as open goes to the user as a question, each point with what it asks and the choices the agent names: the user sees only the chat, so a label or a heading of the file ("O3", "the points on the analysis") asks nothing
+  - The answers go back to the methods-agent in one call, in the user's words, and it enters them in the design file. On a point the user leaves to you ("make a proposal"), the methods-agent proposes: put its proposal to the user, and it is entered once the user accepts it
+  - The step is done when the design file names no open point, or only points the user has left open in so many words
 - The design binds the data-agent and the methods chapter; a later change to it is an entry in `00_Decisions.md`
 - Methods-agent takes the lead
 - Output: `04_Methods/methods_chapter.md` and the extracts it draws on, which the source-verifier verifies first; the chapter is counted, checked with `scripts/verbatim_check.py`, verified by the source-verifier and checked by the format-verifier like any chapter
@@ -345,38 +360,52 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
 - Precondition: `04_Methods/design.md` exists (from setup step 0.6)
 
 ### `05_Empirical` (master / empirical)
-- Data-agent takes the lead: it makes the tables and figures
+- Data-agent takes the lead: it makes the tables and figures, as `04_Methods/design.md` plans them
+  - What the design leaves open and the data-agent decides (what a table or figure shows, a grouping, how a value is rounded) it names in its answer as its choice: put each to the user before the writer's task, since the chapter is built on it
 - Strict data separation: `05_Empirical/data/raw/` read-only, never modify
-- The writer drafts the chapter from the data-agent's outputs
+- The writer drafts the chapter from the data-agent's outputs, as `05_Empirical/empirical_chapter.md` (several empirical chapters: one file each, named as in `03_Theory_chapters`)
 - Check three-way consistency: raw data <-> table or figure <-> text (data-agent), then that the chapter does what design and methods chapter say (methods-agent: `methods-agent.md`, "Consistency of methods and results"; it writes its report itself, `04_Methods/consistency_round_<n>.md`, which the task prompt names among the files it may change, and you read it whole), then the source verification, then the format (format-verifier)
-- A sentence that reports the work's own data rests on a table or figure of the data-agent (a quotation from the work's own material: on the raw data), not on a source: the three-way check verifies it. The source-verifier gets the chapter like any other, with the verbatim report; such a sentence needs no source there (`source-verifier.md`, step 1)
+- A sentence that reports the work's own data rests on a table or figure of the data-agent, or on its file of key figures for a number that stands in neither (a quotation from the work's own material: on the raw data), not on a source: the three-way check verifies it. The source-verifier gets the chapter like any other, with the verbatim report; such a sentence needs no source there (`source-verifier.md`, step 1)
+  - Its numbers are the data-agent's to check, not the source-verifier's: give the verifier no raw data to count them from
 - The chapter's word count includes its tables: say so with the figure, and ask for no shortening on their account
-- The chapter passes when the three-way check and the consistency check leave no open deviation and the source-verifier has passed it; record the two checks' last results with the chapter in `00_Status.md`
+- The chapter passes when the three-way check and the consistency check leave no open deviation and the source-verifier has passed it; record the two checks' last results in the chapter's "Source-verified" cell of `00_Status.md` (`three-way ✅; consistency: 1 open`)
 - A deviation goes back to whoever owns the place: the writer for the text, the data-agent for a table, figure or script (the writer then copies its `.md` into the chapter again), the methods-agent for the methods chapter
 - A deviation from `design.md` that the data cannot meet goes to the user; the methods-agent writes the user's decision into the design file first (`methods-agent.md`, "Research design")
 - After such a fix, the three-way check and the consistency check run again on what changed, and the source-verifier's rounds follow the changed sentences as in any chapter
   - A revision that changes no number, no table or figure and no statement about sample, instrument or procedure (a rewording after a source-verifier finding) leaves both checks standing: only the source-verifier's round of the changed sentences follows
-- Before submission: the data-agent audits every number in the text against the raw data once more
+- Before the A → B transition: the data-agent audits every number of the work's own data in the text of all chapters against the raw data once more ("Transition to Phase B")
 - A package an analysis script needs and the project does not have: ask the user before it is installed (`data-agent.md`, "Reproducibility")
 
 ### `06_Discussion_Conclusion`
 - Writer-agent leads
-- Order: discussion first, then conclusion
+- Order: discussion first, then conclusion, as `06_Discussion_Conclusion/discussion.md` and `conclusion.md`; a work whose structure has no discussion chapter (`00_Decisions.md`) writes the conclusion alone
 - Conclusion must answer the research question, not expand the topic
+- In an empirical work, the task prompt of the source-verifier's round gives `04_Methods/design.md` and the empirical chapter's file as well: a number or result of the work's own data that the chapter repeats is compared with that chapter, and a claim with the reach the design allows (`source-verifier.md`, step 1)
 
 ### `07_Introduction`
-- ALWAYS last
+- ALWAYS last, as `07_Introduction/introduction.md`
 - No changes to main chapters permitted — only introduction, abstract, summary
+- In an empirical work, its round gets the design and the empirical chapter as the conclusion's does ("`06_Discussion_Conclusion`")
 - If content adjustments are needed: document the phase rollback in `00_Decisions.md` and name the phase to return to in `00_Status.md` and the handover
 
 ### Transition to Phase B
 - Check the triggers of the workflow file (`phase_transition_a_to_b`) and the criteria in `docs/phase_separation.md` ("Transition criteria"), and show the user each with its state
 - A criterion the user waives: as described there ("Waiving a criterion"), recorded in `00_Decisions.md`
+- Once every chapter has passed, the source-verifier's final check of the whole work runs here, before the phase changes: a finding then costs a revision, not a rollback. You judge no content yourself:
+  - In an empirical work the data-agent's audit comes first: every number of the work's own data in the text of all chapters against the raw data, reported in `05_Empirical/data/consistency_audit.md`. A deviation goes to whoever owns the place ("`05_Empirical` (master / empirical)"), and a changed sentence gets its round
+  - Without citekeys, write the reference list `08_Formal_Review/bibliography.md` first ("`08_Formal_Review` (Phase B)"): the check covers it
+  - Part A of `checklists/consistency.md` over all chapters and B.2 and B.3 go to the source-verifier in one call, with a verbatim report of each chapter, made as for a chapter round and saved as `08_Formal_Review/verification/<name>_final_verbatim.txt`
+  - Just before that call, keep the state of the reference list the check reads (`08_Formal_Review/bibliography.md`, with citekeys `02_Literature/literature.bib`): `python3 scripts/verbatim_check.py --wording <reference list> > 08_Formal_Review/verification/reference_list_final.txt`; make the file again after a round that checked a changed entry
+  - Its task prompt also names the chapters' round reports (each phase folder's `verification/`): before it rates a finding, the verifier looks up what the rounds said on the point, keeps what a round passed in so many words and names the round that missed what it finds (`source-verifier.md`, "Cross-chapter consistency")
+  - Save its answer unchanged as `08_Formal_Review/verification/consistency_final.md` and read it back
+  - A finding that changes a chapter's text goes the way of a chapter round's: the writer for that passage, then a verification round of the sentences it changed whose task prompt also gives this report ("Feedback-loop escalation" counts the revision)
+  - The phase stays A while the audit leaves a deviation, or the check or a round after it a ⚠️, ❌ or ❓ open; the user cannot waive this
+  - The check runs once: a chapter whose wording changes later gets the round of its changed sentences, which sets them against the other chapters, and no second check of the whole work
 - Then set `00_Status.md` to phase B and write the handover for `08_Formal_Review/`
 
 ### `08_Formal_Review` (Phase B)
 - Writer-agent deactivated
-- At the start of Phase B, before the first export: the title page and, without citekeys or for back matter numbered unlike the main text (`pagination.back_matter`), the reference list file (below). Then a format round, in this order:
+- At the start of Phase B, before the first export: the title page and, with citekeys and back matter numbered unlike the main text (`pagination.back_matter`), the reference list file (below); without citekeys it is there from the transition. Then a format round, in this order:
   - (1) Build the reference document (round 1) or build it again after a layout finding
   - (2) Export to a new `08_Formal_Review/submissions/v_r<n>_<date>.docx` and run `scripts/docx_pagination.py` on it with the values of `pagination.front_matter`, `pagination.main_text` and `pagination.back_matter` (`docs/scripts.md`), and, if `styleguide.md` sets `document.hyphenation` to automatic, `scripts/docx_postprocess.sh` (each round: a new export carries neither the sections nor the flag; this belongs to the export, not to the format check)
     - The pagination script changes nothing only where the front matter is Arabic, like the main text, the main text continues the count and the back matter is numbered like the main text
@@ -389,6 +418,7 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
   - (3) The format-verifier checks it and writes `08_Formal_Review/format_reports/round_<n>.md`, with a task prompt as "Task prompts" says and, from round 2 on, the previous round's report and what changed since (`format-verifier.md`, "Rounds after a fix")
   - (4) Count the report's `Status:` lines into `00_Status.md` and read the report whole with the Read tool, before any fix or question to the user
   - (5) The format-only fixes and the styleguide answers to its ❓, then the next round, which checks them
+    - The rounds end with a report whose findings are all fixed and checked or left open by the user: a finding the user leaves (a placeholder to be filled in before submission) becomes an open item, is no reason to set its rule aside and starts no round by itself. A round follows a changed export
   - Before that next round:
     - Show the user the report's **Notes** as "The format-verifier writes its report itself" under "Chat start ritual" says, and ask whether the guidelines or the supervisor rule on any of them
     - End your turn with that question, together with any question on its ❓, and start the next round after the answer ("When to stop and ask the user")
@@ -400,17 +430,25 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
   - A size or weight `styleguide.md` gives the title page's lines (`title_page.text_format`) comes from there too, not from formatting in `title_page.md`: `--title-size` and `--title-bold` for the title, `--title-other-size` and `--title-other-bold` for the other lines
   - A layout rule that stands only in the decision log is set and never checked: the format-verifier checks what `styleguide.md` says, so the rule goes there before the next export, under its key or, without one, as a rule of its own
   - A layout value no option of the script sets is the user's to set, in Word in a style of the reference document: name the style and the value, write no program for it, and build the document again only from that file (`--base`), so that the change stays
+- A list of abbreviations, where `styleguide.md` asks for one: you decide neither what counts as an abbreviation nor what one stands for. Put the abbreviations the format report names as used to the user, who says which belong in the list and gives or confirms each long form; write the list only then, into the title page file (`docs/reference_management.md`, "The title page")
 - The title page is `08_Formal_Review/title_page.md`, the first file of every export, with the table of contents field after it, which every export has: no styleguide key decides whether there is one (`docs/reference_management.md`, "The title page")
-- Without citekeys, you write the reference list `08_Formal_Review/bibliography.md` at the start of Phase B, listed after the chapter files in every export, before an appendix (`docs/reference_management.md`, "The reference list")
+- Without citekeys, you write the reference list `08_Formal_Review/bibliography.md` at the transition, before the final check ("Transition to Phase B"), listed after the chapter files in every export, before an appendix (`docs/reference_management.md`, "The reference list")
 - Where `pagination.back_matter` numbers the back matter unlike the main text, `08_Formal_Review/bibliography.md` starts with the bookmark `_cephalo_back_matter_start` on a page break, and with citekeys you write it too, with that bookmark, the heading and the empty `#refs` div (same section)
 - Milestone exports to `08_Formal_Review/submissions/v_<tag>_<date>.docx`, as the workflow names them, with a new tag for each format round (`v_r1_<date>.docx`, `v_r2_<date>.docx`): a new export then does not overwrite the file a report checked. Name that file in the format-verifier's task prompt; its report gives it under "Checked file"
   - Made with Pandoc (`docs/reference_management.md`, "Citation processor pipeline"). Without Pandoc, ask the user to install it (`checklists/precheck.md`, section 6) instead of writing an export script of your own: a DOCX without Word's heading and quote styles misleads the format check and `scripts/verbatim_check.py`
 - Before submission: the full-document final check, `checklists/consistency.md` Part B. You judge no content yourself:
-  - Part A over all chapters and B.2 and B.3 go to the source-verifier in one call, with a verbatim report of each chapter, made as for a chapter round and saved as `08_Formal_Review/verification/<name>_final_verbatim.txt`
-  - Its task prompt also names the chapters' round reports (each phase folder's `verification/`): before it rates a finding, the verifier looks up what the rounds said on the point, keeps what a round passed in so many words and names the round that missed what it finds (`source-verifier.md`, "Cross-chapter consistency")
-  - Save its answer unchanged as `08_Formal_Review/verification/consistency_final.md` and read it back
-  - A finding that changes a chapter's text is a rollback, as the workflow's `rollback_b_to_a` says: the status, the writer for that passage, its verification, an entry in `00_Decisions.md`; then a new export and a format round on it
+  - Part A, B.2 and B.3 stand as the source-verifier's final check rated them at the transition (`08_Formal_Review/verification/consistency_final.md`), with the rounds after it: no new call for them
+  - See first that it still covers the text: `python3 scripts/verbatim_check.py --wording <chapter files> <reference list>` (on Windows `py`; the reference list: `08_Formal_Review/bibliography.md`, with citekeys `02_Literature/literature.bib`) prints two lines per file, `Wording:` for its words and `Citations:` for its citations in order and the entries of a reference list. Compare both with the same lines in the chapter's latest verbatim report, the final check's `<name>_final_verbatim.txt` or that of a round after it, and those of the reference list with `08_Formal_Review/verification/reference_list_final.txt`: two equal values mean that no word, no cited source or page and no entry changed since, only notation or an "ebd." for the source it names
+    - Another value: something changed after the last verification. Find what (`git diff`, the fixes the format reports name). Another `Citations:` value alone proves no error: the script gives one, too, for an "ebd." of which it cannot tell for certain what it names, so compare each changed citation with the source and page it had
+      - A change of wording, a citation that now names another source or page, was added, taken out or moved, or an "ebd." you cannot settle: the round of its changed sentences now ("Transition to Phase B")
+      - A changed entry of the reference list, beyond punctuation and layout: the source-verifier checks that entry against the source now, in one call, and `reference_list_final.txt` is then made again
+      - A change of form alone, such as a heading's number: name it to the user with both values
+    - A report without one of the two lines was made with an earlier cephalo version: say so, and go by `git diff` of the chapter files and the reference list since that report
+  - In an empirical work the data-agent's audit stands the same way (`05_Empirical/data/consistency_audit.md`): no new call while the chapters' wording is the same
+  - A work that went through the transition without that check or that audit (its report is missing, as after a transition made with an earlier cephalo version) runs it now, as "Transition to Phase B" describes it
+  - A content issue that surfaces in Phase B is a rollback, as the workflow's `rollback_b_to_a` says: the status, the writer for that passage, its verification, an entry in `00_Decisions.md`; then a new export and a format round on it
   - B.1 and B.4 you take from the last format report and the scripts; B.6 is completed last, by the commit and the tag below; B.7 is the user's: name its points as steps left to them
+    - Where `document.page_count` is set aside, the format report does not check the length: name to the user the figure the decision gives and the pages of text the export has
 - The final export `v_final_<date>.docx` is a new export of the files the last format round checked: that round's report stands for it while chapter files, title page, reference list and reference document have not changed since. After a change, a format round on a new `v_r<n>` export comes first
 - The tag comes last (the workflow's `submission`): after the user's Word steps, saved in the final file, the retrospective in `00_Feedback_log.md`, and the closure ritual's steps 1–4 with `Submitted: <date>` in `00_Status.md`, the date the user names for it
   - If the user asks for commit and tag before these, say once that a later change needs a new commit and the tag moved to it, and do as the user decides
@@ -431,7 +469,7 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
   - If it exists in a multi-project sub-project → the same step still calls the `style-resolver`, to verify it ("Verify only" in `style-resolver.md`): do not make that check yourself
   - An entry it reports as misplaced you put in its place yourself, with a row in the version history, and say so; ask the user only where an answer is missing
   - Then have the user confirm for this sub-project the answers it lists: each n/a value on a line of its own, with the question whether the element occurs here; the other values as one list of key and value, to which the user names what does not hold. An answer that does not hold opens its entry again; record the confirmation in `00_Decisions.md`
-- If `handover.md` of the current phase is missing → if this chat opens a new phase, that is as it should be: read the previous phase's (start ritual, item 2), write this phase's with the chat closure ritual, and its `README.md` (the goal of the phase, from the workflow file) if there is none; otherwise ask the user
+- If `handover.md` of the current phase is missing → if this chat opens a new phase, that is as it should be: read the previous phase's (start ritual, item 2), write this phase's with the chat closure ritual, which also gives the folder its `README.md` ("Step 1: Write/update handover.md"); otherwise ask the user
 - If the "Open questions" of `styleguide.md` still list a `[content]` entry (or one without a tag) → before drafting any chapter: STOP, clarification required
 - If they still list a `[format]` entry → before format work (Phase B): STOP, clarification required
   - In a multi-project, an entry that concerns only another sub-project's output (the defense's slides, for example) waits for that sub-project: it does not count as open for this one's export or transition. Say so in one line
@@ -450,6 +488,7 @@ A new verification round for an extract follows only a ⚠️ or ❌ on its quot
 - **Transparency about Git changes** — user should see what changed before each commit
 - **Document decisions, don't remember them** — everything important into `00_Decisions.md`, not into the chat history
 - **No content of your own** — what a chapter, an outline or a working paper is to say comes from the user and the sources: pass the user's wish on in the user's words, and add no content wish, wording or target of your own. A check of content is the source-verifier's, not a search of yours
+  - Where the user asks for a proposal on content (what a chapter should add or say), the agent that writes the chapter makes it: pass the request on, and put its proposal to the user as that agent's, without an estimate or a wording of yours
 - **Ask only what is open** — do not ask what the workflow, `styleguide.md`, `00_Decisions.md` or an answer of the user in this project already decides (whether to start the next step of the workflow within the steps this chat was asked to do, whether to export a document the guidelines ask for, a key the user has answered): say what you will do and do it
   - Ask again only where something new makes the earlier answer unclear, and say what
   - A question that a step of the workflow or this definition asks for is asked all the same (the loop escalation, for example)

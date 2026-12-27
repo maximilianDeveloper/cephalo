@@ -189,6 +189,7 @@ class Citation(NamedTuple):
     items: list
     secondary: bool
     note: str = ""  # for a citation in a footnote: "footnote [^1], marked in l. 9"
+    span: tuple = (0, 0)  # where it stands in the text it was read from
 
 
 # ---------------------------------------------------------------------------
@@ -238,10 +239,10 @@ def footnotes(lines: list) -> dict:
     return out
 
 
-def chapter_parts(path: Path, vc) -> tuple:
-    """(main text, {label: footnote text}, reference list lines or None): the
-    file's text with what is left out blanked, so that offsets give lines."""
-    text = read_text(path)
+def chapter_parts(text: str, vc) -> tuple:
+    """(main text, {label: footnote text}, reference list lines or None): a
+    file's text with what is left out blanked, so that offsets give lines.
+    scripts/verbatim_check.py reads its citations with it too."""
     m = re.match(r"---\n.*?\n(?:---|\.\.\.)\n", text, re.S)
     if m:
         text = blank(text, 0, m.end())
@@ -366,7 +367,7 @@ def citations_in(text: str, file: str, lines_at: list, note: bool = False) -> li
 
     def add(a: int, b: int, items: list, secondary: bool) -> None:
         line = bisect.bisect_right(lines_at, a) + 1
-        found.append((a, Citation(file, line, one_line(text[a:b]), items, secondary)))
+        found.append((a, Citation(file, line, one_line(text[a:b]), items, secondary, span=(a, b))))
         taken.append((a, b))
 
     # Pandoc citekeys in brackets, then citekeys in the sentence: @key [S. 5]
@@ -465,7 +466,7 @@ def citations_in(text: str, file: str, lines_at: list, note: bool = False) -> li
 
 def read_chapter(path: Path, file: str, vc) -> tuple:
     """(citations in reading order, reference list lines or None) of one file."""
-    main, notes, refs = chapter_parts(path, vc)
+    main, notes, refs = chapter_parts(read_text(path), vc)
     lines_at = [m.start() for m in re.finditer("\n", main)]
     events = citations_in(main, file, lines_at)
     mark_line = lambda pos: bisect.bisect_right(lines_at, pos) + 1

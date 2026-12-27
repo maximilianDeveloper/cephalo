@@ -242,6 +242,24 @@ install_guard_settings() {
     echo -e "  ${GREEN}+ $dest${NC}"
 }
 
+probe_guard() {
+    # A test call through scripts/cephalo_guard.sh, as Claude Code's hook sends
+    # one: an echo into a file, which rule S1 stops. Sets GUARD_STATE to
+    # "active" or to why nothing is checked. It reads no other input, changes no
+    # file of the project and never stops setup.
+    local call out
+    [ -f "scripts/cephalo_guard.sh" ] || { GUARD_STATE="scripts/cephalo_guard.sh is missing"; return 0; }
+    call='{"session_id":"setup-'$$'","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"echo test > notes.md"}}'
+    out=$(printf '%s' "$call" | CLAUDE_PROJECT_DIR="$PWD" CEPHALO_GUARD_OFF="" sh scripts/cephalo_guard.sh 2>/dev/null) || out=""
+    case "$out" in
+        *'cephalo guard S1'*) GUARD_STATE="active" ;;
+        *'; nothing was checked'*)
+            out=${out#*cephalo guard: }
+            GUARD_STATE=${out%%; nothing was checked*} ;;
+        *) GUARD_STATE="a test call was not stopped" ;;
+    esac
+}
+
 normalize_structure() {
     # Map both the CLI value ("Flat") and the full interactive option text
     # ("Flat (single directory, simple)") to the canonical short form the
@@ -680,7 +698,7 @@ fi
 # ==========================================================
 
 if [ -z "$WORK_TYPE" ]; then
-    ask_choice "What kind of work is this?" \
+    ask_choice "What kind of work is this? (A bachelor thesis with data of your own, such as a survey: choose Master thesis)" \
         "Seminar paper" \
         "Presentation" \
         "Bachelor thesis" \
@@ -793,6 +811,9 @@ if [ -n "$TARGET_DIR" ]; then
                 esac
             else
                 echo -e "${RED}Refusing to copy into non-empty directory in non-interactive mode.${NC}" >&2
+                echo -e "${RED}  Nothing was changed. Name a folder that does not exist yet or is empty, and put your own${NC}" >&2
+                echo -e "${RED}  files into the new project afterwards. To update a project that is already there, run${NC}" >&2
+                echo -e "${RED}  ./setup.sh without work type, structure and scaffolding: it then asks before it copies.${NC}" >&2
                 exit 2
             fi
         fi
@@ -896,6 +917,8 @@ WORKFLOW=""
 OLD_SHARED=""
 # Claude Code settings kept without the cephalo guard (install_guard_settings).
 GUARD_MERGE=""
+# "active", or why the cephalo guard checks nothing here (probe_guard).
+GUARD_STATE=""
 
 # ==========================================================
 # Flat structure
@@ -1081,6 +1104,14 @@ if [[ "$STRUCTURE" =~ ^Multi-project ]]; then
         install_guard_settings "$p"
     done
 fi
+probe_guard
+if [ "$GUARD_STATE" != "active" ]; then
+    echo -e "  ${YELLOW}! cephalo guard: installed, but inactive ($GUARD_STATE)${NC}"
+elif [ -n "$GUARD_MERGE" ]; then
+    echo -e "  ${YELLOW}! cephalo guard: works here, but the settings kept above do not run it${NC}"
+else
+    echo -e "  ${GREEN}+ cephalo guard: active (a test call was stopped)${NC}"
+fi
 
 # ==========================================================
 # Git setup
@@ -1264,6 +1295,14 @@ if [ -n "$GUARD_MERGE" ]; then
     echo -e "  $GUARD_MERGE"
     echo -e "   To use it, merge the hooks of templates/claude_settings.json into them"
     echo -e "   (docs/scripts.md, \"cephalo guard\").${NC}"
+    echo ""
+fi
+
+if [ "$GUARD_STATE" != "active" ]; then
+    STEP_NO=$((STEP_NO + 1))
+    echo -e "${YELLOW}$STEP_NO. The cephalo guard is installed, but inactive: $GUARD_STATE."
+    echo -e "   A project works without it. The guard needs Python 3.9 or later (python.org);"
+    echo -e "   run setup again afterwards to test it (docs/scripts.md, \"cephalo guard\").${NC}"
     echo ""
 fi
 

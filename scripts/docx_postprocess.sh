@@ -18,7 +18,8 @@
 # This script unzips the document, patches the XML, and re-zips.
 #
 # Requirements:
-#   - bash, unzip (re-zipping uses Python's zipfile module — `zip` is NOT needed)
+#   - bash (unzipping and re-zipping use Python's zipfile module: neither `unzip`,
+#     which newer Git Bash versions lack, nor `zip` is needed)
 #   - Python 3 (`python3`, `python` or the Windows `py` launcher on PATH; used
 #     for portable XML patching and re-zipping)
 
@@ -33,7 +34,7 @@ case "${1:-}" in
         echo ""
         echo "Enables automatic hyphenation in a .docx (patches word/settings.xml"
         echo "and re-zips in place; re-running on a patched file is a no-op)."
-        echo "Requirements: bash, unzip, Python 3."
+        echo "Requirements: bash, Python 3."
         exit 0
         ;;
 esac
@@ -61,16 +62,6 @@ case "$DOC" in
         exit 1
         ;;
 esac
-
-# Dependency checks
-if ! command -v unzip >/dev/null 2>&1; then
-    echo "Error: unzip not installed." >&2
-    echo "  Install:" >&2
-    echo "    Linux:       apt install unzip" >&2
-    echo "    macOS:       brew install unzip" >&2
-    echo "    Windows:     ships with Git Bash; otherwise 'scoop install unzip'" >&2
-    exit 1
-fi
 
 # Find a working Python 3. `command -v python3` alone is not enough on Windows:
 # python3 may resolve to the dead Microsoft Store app-execution-alias stub, and
@@ -124,14 +115,11 @@ py_path() {
 WORK_DIR=$(mktemp -d)
 trap 'rm -rf "$WORK_DIR"' EXIT
 
-# unzip reads [ ] * ? in the archive name as wildcards and can open a
-# different file (e.g. "Chapter 2.docx" for "Chapter [2].docx"): unpack a
-# copy with a fixed name instead.
+# Unpack a copy with a fixed name, which no path conversion can change.
 cp "$DOC_ABS" "$WORK_DIR/in.docx"
 
-# Refuse symbolic-link entries before unpacking: how unzip restores them
-# depends on the platform (Git Bash by default turns a link into a COPY of
-# its target, which the check after unpacking cannot see).
+# Refuse symbolic-link entries before unpacking: a document has none, and
+# what an extractor makes of one depends on the program and the platform.
 "$PY" - "$(py_path "$WORK_DIR/in.docx")" << 'PYEOF'
 import stat
 import struct
@@ -140,7 +128,7 @@ import zipfile
 
 def asi_link(extra):
     """Whether an extra field holds Info-ZIP's ASi Unix block (0x756e) with a
-    link mode: unzip applies that mode too, also when the entry's external
+    link mode: extractors may apply that mode too, also when the entry's external
     attributes show none."""
     i = 0
     while i + 4 <= len(extra):
@@ -155,7 +143,7 @@ try:
     with zipfile.ZipFile(sys.argv[1]) as zf, open(sys.argv[1], 'rb') as raw:
         links = False
         for info in zf.infolist():
-            # The local header has its own extra field, which unzip reads too.
+            # The local header has its own extra field, which extractors read too.
             raw.seek(info.header_offset)
             name_len, extra_len = struct.unpack('<HH', raw.read(30)[26:30])
             raw.seek(info.header_offset + 30 + name_len)
@@ -171,10 +159,21 @@ PYEOF
 
 mkdir "$WORK_DIR/x"
 cd "$WORK_DIR/x"
-unzip -q ../in.docx
+# Python's zipfile keeps every entry inside this folder (no "..", no absolute path).
+"$PY" - << 'PYEOF'
+import sys
+import zipfile
+import zlib
 
-# Refuse documents containing symbolic links: unzip restores symlink entries,
-# and following them would embed arbitrary local files in the re-zipped
+try:
+    with zipfile.ZipFile('../in.docx') as zf:
+        zf.extractall('.')
+except (zipfile.BadZipFile, zlib.error, EOFError, OSError, RuntimeError, NotImplementedError) as exc:
+    sys.exit('Error: cannot unpack the document (%s)' % exc)
+PYEOF
+
+# Refuse documents containing symbolic links once more after unpacking:
+# following them would embed arbitrary local files in the re-zipped
 # document or write the settings patch outside the work directory. Checked
 # with Python (fails closed) rather than `find`, which may be missing.
 "$PY" - << 'PYEOF'
@@ -304,8 +303,8 @@ if not content_types:
 # Stable ordering of the rest
 others.sort(key=lambda e: e[1])
 
-# strict_timestamps=False: Word dates every entry 1980-01-01 00:00, which the
-# restored mtime can turn into 1979-12-31 in some time zones (e.g. Asia/Singapore).
+# strict_timestamps=False: no error for a file date a ZIP cannot hold (before
+# 1980, on a machine whose clock is wrong).
 with zipfile.ZipFile(out_path, 'w', zipfile.ZIP_DEFLATED, strict_timestamps=False) as zf:
     # First: Content_Types, stored
     abs_path, rel_path = content_types[0]
